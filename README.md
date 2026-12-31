@@ -59,7 +59,8 @@ If an order arrives saying "Please verify the total", it may not have been saved
 - [ ] SAMPLE rows replaced, UPI ID and alert email filled in
 - [ ] Studio link does not open in a private browser window
 - [ ] Full order on a real iPhone and Android phone, including from Instagram, with a Rs 1 payment
-- [ ] "Use my current location" tried on both phones: allow it, refuse it, and check the pincode it fills in
+- [ ] "Use my location" and "Pick on map" tried on both phones: allow it, refuse it, and check the pincode they fill in
+- [ ] `mapStart` in `site/config.js` set to your own city
 - [ ] While typing on both phones, the checkout bar gets slimmer and moves to the top of the screen, and never covers the field
 - [ ] FSSAI registration and Cloudflare's current free-plan terms checked
 - [ ] Cancellation and refund wording decided

@@ -297,16 +297,40 @@
   var pin = store.get('bm-pin');
   function say(text) { $('locate-msg').textContent = text; }
   function showPin() {
-    $('pin').hidden = !pin; $('locate').hidden = !!pin;
+    $('pin').hidden = !pin; $('spots').hidden = !!pin;
     if (!pin) return;
     $('pin-text').textContent = 'Pinned' + (pin.area ? ' near ' + pin.area : ' on the map');
     var typed = field('pincode');
     say(pin.pincode && typed.length === 6 && typed !== pin.pincode
-      ? 'Your pin is in ' + pin.pincode + ', not ' + typed + '. Remove it if this order is going somewhere else.'
+      ? 'Your pin is in ' + pin.pincode + ', not ' + typed + '. Adjust or remove it if this order is going somewhere else.'
       : 'Now add your flat or house number below' + (pin.pincode ? '.' : ', and your pincode.'));
   }
   function setPin(p) { pin = p; store.set('bm-pin', p); }
-  function resting(text) { $('locate').disabled = false; $('locate').lastChild.textContent = 'Use my current location'; if (text) say(text); }
+  function resting(text) { $('locate').disabled = false; $('locate').lastChild.textContent = 'Use my location'; if (text) say(text); }
+
+  /* Keep a spot, then look up its area and pincode. The lookup is a bonus: the pin stays even if it fails. */
+  function take(p, fromMap) {
+    function place() {
+      resting(); setPin(p);
+      // OpenStreetMap's pincodes are less exact, so they never replace one the customer typed.
+      if (p.pincode && !(p.rough && field('pincode').length === 6)) { form.elements.pincode.value = p.pincode; fail('pincode', ''); renderTotals(); }
+      showPin(); ticks(); saveForm(); fx.buzz(12); fx.pop($('pin'), 1.04); fx.burstFrom($('pin'), 12);
+    }
+    p.rough = !!(fromMap || demo);
+    if (fromMap) { $('spots').hidden = true; $('pin').hidden = false; $('pin-text').textContent = 'Saving your spot…'; }
+    (p.rough ? window.BMmap.describe(p) : send(cfg.api, { action: 'locate', lat: p.lat, lng: p.lng })).then(function (r) {
+      if (r.ok) { p.area = r.area; p.pincode = r.pincode; }
+      place();
+    }, place);
+  }
+  function pickOnMap() {
+    var typed = field('pincode'), c = cfg.mapStart || [22, 79];
+    var start = pin || { lat: c[0], lng: c[1] };
+    window.BMmap.open(start, pin ? 17 : cfg.mapStart ? 12 : 5, !pin && typed.length === 6 ? typed : '', function (p) { take(p, true); })
+      .catch(function () { say("The map couldn't load. Please type your address below."); });
+  }
+  $('pick').addEventListener('click', pickOnMap);
+  $('repin').addEventListener('click', pickOnMap);
 
   $('unpin').addEventListener('click', function () {
     setPin(null); showPin(); say('Location removed.'); $('locate').focus();
@@ -316,17 +340,7 @@
     $('locate').disabled = true; $('locate').lastChild.textContent = 'Finding you…'; say('Your phone may ask for permission.');
     navigator.geolocation.getCurrentPosition(function (g) {
       if (g.coords.accuracy > 500) return resting("We couldn't get an exact spot. Turn on precise location and try again, or type your address below.");
-      var p = { lat: +g.coords.latitude.toFixed(6), lng: +g.coords.longitude.toFixed(6), area: '', pincode: '' };
-      function place() {
-        resting(); setPin(p);
-        if (p.pincode) { form.elements.pincode.value = p.pincode; fail('pincode', ''); renderTotals(); }
-        showPin(); ticks(); saveForm(); fx.buzz(12); fx.pop($('pin'), 1.04); fx.burstFrom($('pin'), 12);
-      }
-      // Looking up the pincode is a bonus: the pin is kept even if it fails.
-      send(cfg.api, { action: 'locate', lat: p.lat, lng: p.lng }).then(function (r) {
-        if (r.ok) { p.area = r.area; p.pincode = r.pincode; }
-        place();
-      }, place);
+      take({ lat: +g.coords.latitude.toFixed(6), lng: +g.coords.longitude.toFixed(6), area: '', pincode: '' }, false);
     }, function (err) {
       resting(err.code === 1
         ? 'Location is turned off for this site. You can type your address below instead.'

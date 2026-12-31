@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Butter Matter Bake Studio</title>
 <meta name="description" content="Eggless, small batch cookies made with brown butter. Preorder for the day you want.">
-<meta name="theme-color" content="#fbf6f0">
+<meta name="theme-color" content="#fdf6f0">
 <meta property="og:title" content="Butter Matter Bake Studio">
 <meta property="og:description" content="Eggless, small batch cookies made with brown butter.">
 <meta property="og:image" content="images/og.png">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="images/icon.png">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=d13d8244">
+<link rel="stylesheet" href="styles.css?v=4bb907af">
 <script>
   // Decide before first paint, so the page never flashes ahead of the splash.
   // It plays for a new tab, a hard refresh, or a return after 30 minutes away, but never in the middle of an order.
@@ -120,8 +120,11 @@
       <div class="phone"><span id="cc">+91</span><input id="f-phone" name="phone" aria-required="true" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="cc err-phone"></div>
       <p class="error" id="err-phone"></p>
       <div class="where">
-        <button type="button" class="locate" id="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C7 16 5 13 5 9.5a7 7 0 0 1 14 0C19 13 17 16 12 22Z" fill="#f3c85b" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg><span>Use my current location</span></button>
-        <div id="pin" class="pin" hidden><span id="pin-text"></span><button type="button" class="plain" id="unpin">Remove</button></div>
+        <div class="spots" id="spots">
+          <button type="button" class="locate" id="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="#f3c85b" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Use my location</span></button>
+          <button type="button" class="locate" id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C7 16 5 13 5 9.5a7 7 0 0 1 14 0C19 13 17 16 12 22Z" fill="#f3c85b" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg><span>Pick on map</span></button>
+        </div>
+        <div id="pin" class="pin" hidden><span id="pin-text"></span><button type="button" class="plain" id="repin">Adjust</button><button type="button" class="plain" id="unpin">Remove</button></div>
         <p class="hint" id="locate-msg" role="status">Optional. Helps the courier find you. Only used to deliver this order.</p>
       </div>
       <label for="f-address">Flat, house no., street and landmark <span class="req" aria-hidden="true">*</span></label>
@@ -192,10 +195,24 @@
 
 <div id="bar" hidden><button class="primary" id="to-checkout"><span id="bar-pics" aria-hidden="true"></span><span id="bar-count"></span><span id="bar-total"></span></button></div>
 <noscript><p class="state">Please turn on JavaScript to order.</p></noscript>
+<dialog id="mapper" aria-label="Pick your delivery spot on the map">
+  <form id="map-search"><input id="map-words" type="search" enterkeyhint="search" maxlength="100" autocomplete="off" placeholder="Area, landmark or pincode" aria-label="Search the map"><button>Search</button></form>
+  <div class="map-area">
+    <div id="map"></div>
+    <svg id="map-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C7 16 5 13 5 9.5a7 7 0 0 1 14 0C19 13 17 16 12 22Z" fill="#f3c85b" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg>
+    <button type="button" id="map-me" aria-label="Go to my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="#f3c85b" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="map-foot">
+    <p id="map-msg" role="status"></p>
+    <button type="button" class="plain" id="map-close">Cancel</button>
+    <button type="button" class="primary" id="map-ok">Deliver here</button>
+  </div>
+</dialog>
 <script src="config.js"></script>
 <script src="splash.js?v=2415fcb6"></script>
 <script src="fx.js?v=5036f8d2"></script>
+<script src="map.js?v=eef27eac"></script>
 <script src="demo.js?v=3488f63c"></script>
-<script src="app.js?v=f9035f68"></script>
+<script src="app.js?v=4265143f"></script>
 </body>
 </html>
