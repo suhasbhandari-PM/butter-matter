@@ -5,7 +5,7 @@ const site = path.resolve(__dirname, '../site'), port = +process.argv[2] || 8080
 w.sheets['Delivery areas'].d.push(['560001', 'Test area', 80, 'Yes'], ['560002', 'Far away', 0, 'No']);
 w.set('Settings', 'UPI ID', 'Value', 'test@upi');
 let down = false;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const shim = `<script>window.google={script:{get run(){let ok=()=>{},no=()=>{};const p=new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>(ok=f,p):k==='withFailureHandler'?f=>(no=f,p):(...a)=>{fetch('/rpc',{method:'POST',body:JSON.stringify([k,a])}).then(r=>r.json()).then(r=>r.error?no({message:r.error}):ok(r.value))}});return p}}}</script>`;
 http.createServer((q, s) => {
   const url = q.url.split('?')[0], out = (b, t = 'application/json', c = 200) => { s.writeHead(c, { 'content-type': t, 'cache-control': 'no-store' }); s.end(b); };

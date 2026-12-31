@@ -23,9 +23,9 @@ function setup() {
   ss.setSpreadsheetTimeZone(TZ);
 
   tab_(ss, 'Menu', ['ID', 'Name', 'Description', 'Price', 'Image', 'Sort', 'Status', 'Available from', 'Available until'], [
-    ['classic', 'SAMPLE Brown Butter Classic', 'Replace this with your own item.', 100, '', 1, 'Available', '', ''],
-    ['chocolate', 'SAMPLE Dark Chocolate Chunk', 'Replace this with your own item.', 120, '', 2, 'Available', '', ''],
-    ['seasonal', 'SAMPLE Seasonal Cookie', 'Replace this with your own item.', 140, '', 3, 'Sold out', '', '']
+    ['classic', 'SAMPLE Brown Butter Classic', 'Replace this with your own item.', 100, 'images/sample-classic.jpg', 1, 'Available', '', ''],
+    ['chocolate', 'SAMPLE Dark Chocolate Chunk', 'Replace this with your own item.', 120, 'images/sample-chocolate.jpg', 2, 'Available', '', ''],
+    ['seasonal', 'SAMPLE Seasonal Cookie', 'Replace this with your own item.', 140, 'images/sample-seasonal.jpg', 3, 'Sold out', '', '']
   ], { 'Status': MENU_STATUSES });
 
   tab_(ss, 'Settings', ['Setting', 'Value', 'What it does'], [

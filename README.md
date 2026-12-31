@@ -4,6 +4,7 @@
 - `site/`: the website (upload this folder)
 - `apps-script/public/`: script that shows the menu and accepts orders
 - `apps-script/studio/`: your private studio page
+- `ideas/`: playable splash animation options. Never upload this
 - `tests/`: checks and a local preview. Never upload this
 
 ## Preview on this computer
@@ -52,10 +53,13 @@ Sold out? Use the **Menu** tab on the studio page. Prices, new items, photos and
 If an order arrives saying "Please verify the total", it may not have been saved. Add it to the `Orders` tab by hand if it is missing, with a unique ID, status, name, phone, date, items and items total.
 
 ## Before launch
+- [ ] `images/sample-*.jpg` replaced with photos of your own bakes
 - [ ] SAMPLE rows replaced, UPI ID and alert email filled in
 - [ ] Studio link does not open in a private browser window
 - [ ] Full order on a real iPhone and Android phone, including from Instagram, with a Rs 1 payment
 - [ ] FSSAI registration and Cloudflare's current free-plan terms checked
 - [ ] Cancellation and refund wording decided
+
+Placeholder photos: CC0 (public domain) from rawpixel, image pages 5926269, 6026175 and 3303470.
 
 Fonts: Fraunces and DM Sans, both under the SIL Open Font License.
