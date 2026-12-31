@@ -3,7 +3,7 @@
 :root{--cream:#fdf6f0;--brown:#6f4c3c;--logo-brown:#775443;--butter:#ffedb5;--blue:#bbd7e8;--sky:#d9e8f3;--toast:#b5702c;--rule:#e8d9cb;
   --stripes:url(images/stripes.svg) 50% 0/358px 100vh repeat-x #fbf6f0;--awning:132px}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding:24px}
+html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;scroll-padding:24px}
 body{margin:0;background:var(--cream);color:var(--brown);font:400 17px/1.5 'DM Sans',system-ui,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 h1,h2,h3,.tag{font-family:Fraunces,Georgia,serif;font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
@@ -87,13 +87,8 @@ footer{text-align:center;padding:64px 20px 32px}
 #splash{display:none}
 .splashing,.splashing body{overflow:hidden}
 .splashing #logo{visibility:hidden}
-.splashing #splash{display:grid;place-items:center;position:fixed;inset:0;z-index:10;cursor:pointer;animation:gone .3s 8s forwards} /* leaves by itself if the script fails */
-.splash-stripes{position:absolute;inset:0;background:var(--stripes);animation:unroll .7s cubic-bezier(.2,.8,.2,1)}
-#splash::before{content:'';position:absolute;inset:0;background:var(--cream);transition:opacity .5s}
-#splash.leaving::before{opacity:0}
-#splash-art{position:relative;width:min(80vw,440px);overflow:visible;transform-origin:0 0}
-#s-caption{position:absolute;left:0;right:0;top:calc(50% + min(40vw,220px)*.86);display:grid;justify-items:center}
-#s-caption span{grid-area:1/1;opacity:0;background:var(--butter);border-radius:20px;padding:6px 16px 6px 20px;font-weight:600;font-size:15px;letter-spacing:.2em;text-transform:uppercase}
-@keyframes unroll{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.splashing #splash{display:block;position:fixed;inset:0;z-index:10;cursor:pointer;animation:gone .3s 6s forwards} /* leaves by itself if the script fails */
+.splash-page,.splash-stripes{position:absolute;inset:0;background:var(--cream)}
+.splash-stripes{background:var(--stripes)}
+#splash-art{position:absolute;inset:0;width:100%;height:100%}
 @keyframes gone{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){.splash-stripes{animation:none}}

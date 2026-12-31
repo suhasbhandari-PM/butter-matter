@@ -126,14 +126,14 @@ function bake(svg){
   }};
 }
 
-var IDEAS=[['1. The spread','A butter knife sweeps across and leaves a smear that turns out to be your label.',spread],['2. The unwrap','Your stripes are the wrapper on a block of butter. The paper peels back and the butter shrinks to your label.',unwrap],['3. Bake and break','Dough drops, spreads and browns. Then the cookie snaps and your logo stretches out of the middle.',bake]];
+var IDEAS=[['1. The spread','A butter knife sweeps across and leaves a smear that turns out to be your label.',spread],['2. The unwrap','Your stripes are the wrapper on a block of butter. The paper peels back and the butter shrinks to your label.',unwrap,1.6],['3. Bake and break','Dough drops, spreads and browns. Then the cookie snaps and your logo stretches out of the middle.',bake,1.75]];
 window.seek=[];
 IDEAS.forEach(function(d){
   var sec=document.createElement('section'),svg=el(null,'svg',{viewBox:'0 0 390 780','class':'phone',role:'img','aria-label':d[0]});
   sec.appendChild(svg);var h=document.createElement('h2');h.textContent=d[0];var p=document.createElement('p');p.textContent=d[1];var b=document.createElement('button');b.textContent='Play again';
   sec.append(h,p,b);document.getElementById('main').appendChild(sec);
   var a=d[2](svg),run=0;
-  function play(){var me=++run,s=null;requestAnimationFrame(function f(n){if(me!==run)return;if(s===null)s=n;a.draw(n-s);if(n-s<a.end+800)requestAnimationFrame(f)})}
+  var v=d[3]||1;function play(){var me=++run,s=null;requestAnimationFrame(function f(n){if(me!==run)return;if(s===null)s=n;a.draw((n-s)*v);if((n-s)*v<a.end+800)requestAnimationFrame(f)})}
   b.onclick=play;window.seek.push(function(t){run++;a.draw(t)});
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){a.draw(9999);b.textContent='Play'}else{a.draw(0);document.fonts.ready.then(function(){setTimeout(play,500)})}
 });
