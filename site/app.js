@@ -379,9 +379,9 @@
     if (open) fx.pack($('box'), gained, $('submit'), $('ready'));
   }
 
-  /* While the on-screen keyboard is open, the bar gets slimmer and sits right on top of it.
-     Phones differ: some shrink the page for the keyboard, others lay it over the page, so measure where the visible part ends. */
-  var tallest = 0, lastWidth = 0, lift = 0;
+  /* While the on-screen keyboard is open, the bar gets slimmer and moves to the top of the screen.
+     Not onto the keyboard: phones report its height too differently, which left gaps under the bar. */
+  var tallest = 0, lastWidth = 0;
   function keyboard() {
     var vv = window.visualViewport, bar = $('pack'), el = document.activeElement;
     var h = vv ? vv.height * vv.scale : innerHeight, zoomed = vv && vv.scale > 1.02;
@@ -390,18 +390,19 @@
     var was = bar.className, typing = h < tallest * .75 && !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.type !== 'radio';
     var away = typing && (h < 260 || zoomed); // sideways or zoomed in there is no room to spare
     bar.className = 'pack' + (typing ? ' typing' : '') + (away ? ' away' : '');
-    var up = typing && !away && vv ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom + lift - vv.offsetTop - vv.height)) : 0;
-    if (up !== lift) { lift = up; bar.style.bottom = up ? up + 'px' : ''; }
+    bar.style.top = typing && !away && vv && vv.offsetTop > 0 ? Math.round(vv.offsetTop) + 'px' : ''; // follow the visible part if the phone has moved it
     if (was !== bar.className) {
       if (typing && !away) uncover();
       if (/away/.test(was)) setTimeout(settle, 220); // once the bar has slid back
     }
   }
-  function uncover() { // keep the field being typed in clear of the bar
-    var el = document.activeElement, bar = $('pack');
+  function uncover() { // keep the field being typed in, and its label, between the bar and the keyboard
+    var el = document.activeElement, bar = $('pack'), vv = window.visualViewport;
     if (!bar.classList.contains('typing') || bar.classList.contains('away') || !form.contains(el) || bar.contains(el)) return;
-    var over = el.getBoundingClientRect().bottom + 14 - bar.getBoundingClientRect().top;
-    if (over > 0) scrollBy(0, over);
+    var start = vv ? vv.offsetTop : 0, end = start + (vv ? vv.height : innerHeight);
+    var label = form.querySelector('label[for="' + el.id + '"]') || el;
+    var under = start + bar.offsetHeight + 10 - label.getBoundingClientRect().top, below = el.getBoundingClientRect().bottom + 14 - end;
+    if (under > 0) scrollBy(0, -under); else if (below > 0) scrollBy(0, Math.min(below, -under));
   }
   // Phones report the keyboard early, late or in steps, so look again once it has settled.
   var checks = [];

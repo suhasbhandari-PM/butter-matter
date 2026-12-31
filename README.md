@@ -60,7 +60,7 @@ If an order arrives saying "Please verify the total", it may not have been saved
 - [ ] Studio link does not open in a private browser window
 - [ ] Full order on a real iPhone and Android phone, including from Instagram, with a Rs 1 payment
 - [ ] "Use my current location" tried on both phones: allow it, refuse it, and check the pincode it fills in
-- [ ] While typing on both phones, the checkout bar gets slimmer and sits just above the keyboard, and never covers the field
+- [ ] While typing on both phones, the checkout bar gets slimmer and moves to the top of the screen, and never covers the field
 - [ ] FSSAI registration and Cloudflare's current free-plan terms checked
 - [ ] Cancellation and refund wording decided
 
