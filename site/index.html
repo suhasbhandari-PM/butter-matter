@@ -104,6 +104,7 @@
       <fieldset>
         <legend>Delivery date <span class="req" aria-hidden="true">*</span><span class="sr"> (required)</span></legend>
         <div id="dates" class="dates"></div>
+        <p class="hint cheer" id="date-note"></p>
         <p class="error" id="err-date"></p>
       </fieldset>
       <label for="f-name">Name <span class="req" aria-hidden="true">*</span></label>
@@ -122,15 +123,29 @@
       <p class="error" id="err-address"></p>
       <label for="f-pincode">Pincode <span class="req" aria-hidden="true">*</span></label>
       <input id="f-pincode" name="pincode" aria-required="true" inputmode="numeric" autocomplete="postal-code" maxlength="6" aria-describedby="err-pincode area-name">
-      <p class="hint" id="area-name"></p>
+      <p class="hint cheer" id="area-name"></p>
       <p class="error" id="err-pincode"></p>
       <label for="f-notes">Notes <span class="hint">(optional)</span></label>
       <textarea id="f-notes" name="notes" rows="2" maxlength="400"></textarea>
       <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <div id="totals" class="totals"></div>
       <p class="notice" id="notice" role="alert" hidden></p>
-      <button class="primary" id="submit">Order on WhatsApp</button>
-      <p class="hint centre">This opens WhatsApp with your order written out. Press send there to finish.</p>
+      <p class="hint centre">Ordering opens WhatsApp with everything written out. Press send there to finish.</p>
+      <div class="pack" id="pack">
+        <svg id="box" viewBox="0 0 120 100" aria-hidden="true" stroke="#775443" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path fill="#fffaf3" d="M16 46L4 30L28 24H92L116 30L104 46Z"/>
+          <g class="part cookies"><circle cx="38" cy="38" r="14" fill="#dda55f"/><circle cx="82" cy="38" r="14" fill="#f0c569"/><circle cx="60" cy="34" r="15" fill="#a9682f"/><g fill="#5a321c" stroke="none"><circle cx="34" cy="33" r="2.4"/><circle cx="42" cy="38" r="2"/><circle cx="55" cy="29" r="2.4"/><circle cx="66" cy="33" r="2"/><circle cx="79" cy="33" r="2"/><circle cx="87" cy="38" r="2.4"/></g></g>
+          <path fill="#fbf6f0" d="M14 44H106V88Q106 92 102 92H18Q14 92 14 88Z"/>
+          <path fill="#a9cde3" stroke="none" d="M22 46H31V90H22ZM46 46H55V90H46ZM70 46H79V90H70ZM94 46H103V90H94Z"/>
+          <path fill="none" d="M14 44H106V88Q106 92 102 92H18Q14 92 14 88Z"/>
+          <g class="part lid"><path fill="#fbf6f0" d="M10 20H110V46H10Z"/><path fill="#a9cde3" stroke="none" d="M20 22H29V44H20ZM45 22H54V44H45ZM70 22H79V44H70ZM95 22H104V44H95Z"/><path fill="none" d="M10 20H110V46H10Z"/></g>
+          <path class="string" fill="none" stroke="#b5702c" stroke-width="4" pathLength="1" d="M14 68H106M60 92V46"/>
+          <g class="part label"><rect x="20" y="58" width="34" height="25" rx="3" fill="#fffdfb"/><path d="M26 66H40M26 74H47" stroke-width="2.5"/><g class="part dot"><circle cx="47" cy="65" r="4.5" fill="#a32d1c" stroke="none"/></g></g>
+          <g class="part tag"><path fill="#ffedb5" d="M76 56L86 50L98 56V80H76Z"/><text id="box-initial" x="87" y="75" text-anchor="middle" stroke="none" fill="#775443" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="17"></text></g>
+        </svg>
+        <div class="sum-up"><span id="pack-label"></span><strong id="pack-total"></strong></div>
+        <button class="primary" id="submit">Order on WhatsApp</button>
+      </div>
     </form>
   </section>
 
@@ -143,6 +158,7 @@
         <path fill="#775443" stroke="none" opacity=".2" d="M20 120H240V136Q240 142 234 142H26Q20 142 20 136Z"/>
         <path fill="none" d="M20 20H240V136Q240 142 234 142H26Q20 142 20 136ZM20 120H240M20 72Q130 80 240 72"/>
       </g>
+      <g class="nametag"><path d="M181 60L208 44L235 60V109H181Z" fill="#ffedb5" stroke="#775443" stroke-width="4" stroke-linejoin="round"/><circle cx="208" cy="59" r="3.5" fill="#775443"/><text x="208" y="80" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#775443">for</text><text id="parcel-name" x="208" y="98" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="14" fill="#775443"></text></g>
       <g class="seal"><circle cx="130" cy="75" r="29" fill="#b5702c" stroke="#775443" stroke-width="4"/><path d="M111 67C115 58 121 54 130 53" fill="none" stroke="#dda55f" stroke-width="4" stroke-linecap="round"/><text x="130" y="86" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="31" fill="#ffedb5">b</text></g>
     </svg>
     <h1 tabindex="-1">one last step</h1>

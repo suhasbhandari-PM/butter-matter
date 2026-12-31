@@ -137,7 +137,7 @@
     lines().forEach(function (l) {
       $('cart-lines').appendChild(el('div', { 'class': 'line' }, [el('span', { text: l.m.name }), stepper(l.m), linePrice(l)]));
     });
-    renderDates(); renderTotals();
+    renderDates(); renderTotals(); ticks();
   }
 
   var shownPrices = {};
@@ -162,10 +162,14 @@
     if (!data.dates.some(function (d) { return !d.full; })) box.appendChild(el('p', { text: 'No open dates right now. Please check back soon.' }));
   }
 
+  function cheer(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
   var shownTotals = {};
   function renderTotals() {
-    var a = area(), pinDone = /^\d{6}$/.test(field('pincode')), sum = itemsTotal(), box = $('totals');
-    $('area-name').textContent = a && a.active ? a.name : '';
+    var a = area(), known = a && a.active;
+    $('pack-label').textContent = known ? 'Est. total' : 'Items total';
+    fx.roll($('pack-total'), itemsTotal() + (known ? a.fee : 0), rs);
+    var pinDone = /^\d{6}$/.test(field('pincode')), sum = itemsTotal(), box = $('totals');
+    cheer('area-name', known ? 'Yay, we deliver to ' + (a.name || a.pin) + '!' : '');
     if (a && !a.active) fail('pincode', 'Sorry, we do not deliver to ' + a.pin + ' yet.');
     box.textContent = '';
     function row(l, v, cls) {
@@ -187,6 +191,7 @@
   function view(name) {
     if (!$('view-menu').hidden) menuScroll = scrollY;
     ['menu', 'about', 'checkout', 'done'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    $('awning').classList.toggle('still', name === 'checkout');
     $('awning').classList.toggle('inner', name !== 'menu'); // only the home page gets the full awning
     $('nav').hidden = name === 'checkout' || name === 'done'; // nothing to wander off to mid-order
     $('nav').textContent = name === 'about' ? 'Menu' : 'About';
@@ -248,7 +253,7 @@
     var i = form.elements[name];
     if (i && i.setAttribute) { if (text) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
   }
-  function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
+  function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; if (text) $('notice').scrollIntoView({ block: 'center' }); }
   function saveForm() {
     store.set('bm-form', { name: field('name'), phone: field('phone'), address: field('address'), pincode: field('pincode'), notes: field('notes'), date: chosenDate() });
   }
@@ -328,11 +333,45 @@
       var l = k === 'date' ? form.querySelector('legend') : form.querySelector('label[for=f-' + k + ']');
       l.classList.toggle('ok', !bad[k]);
     });
+    var d = chosenDate();
+    cheer('date-note', d ? 'Fresh for you on ' + nice(d, { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : '');
+    pack(bad);
   }
+
+  /* The parcel in the order bar gets packed as the form is filled in. */
+  var packed = null;
+  function pack(bad) {
+    var left = Object.keys(bad).filter(function (k) { return bad[k]; }).length, box = $('box');
+    var now = { date: !bad.date, name: !bad.name, phone: !bad.phone, address: !bad.address, pin: !bad.pincode, all: !left };
+    var gained = packed && Object.keys(now).some(function (k) { return now[k] && !packed[k]; });
+    Object.keys(now).forEach(function (k) { box.classList.toggle('has-' + k, now[k]); });
+    if (now.name) $('box-initial').textContent = Array.from(field('name'))[0].toUpperCase();
+    if (!busy) {
+      $('submit').textContent = left ? left + (left === 1 ? ' thing left' : ' things left') : 'Order on WhatsApp';
+      $('submit').classList.toggle('todo', !!left);
+    }
+    if (gained && !$('view-checkout').hidden) {
+      fx.buzz(10); fx.pop(box, 1.14);
+      if (now.all && !packed.all) { fx.burstFrom(box, 14); fx.pop($('submit'), 1.07); }
+    }
+    packed = now;
+  }
+
+  /* Hide the bar while the on-screen keyboard is open, so it never covers the field being typed in. */
+  var tallest = 0, lastWidth = 0;
+  function keyboard() {
+    var h = window.visualViewport ? visualViewport.height * visualViewport.scale : innerHeight, el = document.activeElement;
+    if (innerWidth !== lastWidth) { lastWidth = innerWidth; tallest = 0; }
+    tallest = Math.max(tallest, h);
+    $('pack').classList.toggle('typing', h < tallest * .75 && !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.type !== 'radio');
+  }
+  (window.visualViewport || window).addEventListener('resize', keyboard);
+  form.addEventListener('focusout', function () { setTimeout(keyboard, 50); });
+  keyboard();
   function check() {
     var bad = problems(), first = null;
-    Object.keys(bad).forEach(function (k) { fail(k, bad[k]); if (bad[k] && !first) first = k; });
-    if (first) focusOn(first);
+    Object.keys(bad).some(function (k) { if (bad[k]) first = k; return bad[k]; });
+    if (first) { fail(first, bad[first]); focusOn(first); } // one thing at a time, in order
     return !first;
   }
   function focusOn(name) {
@@ -367,7 +406,7 @@
 
   function finish(o, unsaved) {
     var link = waLink(message(o, unsaved));
-    store.set('bm-done', { id: o.id, link: link });
+    store.set('bm-done', { id: o.id, link: link, name: o.name.split(/\s+/)[0] });
     setPin(null); showPin(); say('Optional. Helps the courier find you. Only used to deliver this order.'); // ask afresh for each order
     cart = {}; attempt = null; store.set('bm-cart', cart);
     history.replaceState({ view: 'done' }, '');
@@ -377,6 +416,9 @@
   function showDone() {
     var d = store.get('bm-done');
     if (!d) return false;
+    var tag = d.name || 'you';
+    $('parcel-name').textContent = tag;
+    $('parcel-name').setAttribute('font-size', Math.min(16, 74 / tag.length)); // long names still fit the tag
     $('done-id').textContent = d.id; $('done-link').href = d.link;
     view('done');
     stamp();
@@ -403,7 +445,7 @@
     if (!attempt || attempt.key !== key) attempt = { key: key, id: newId(o.date) };
     o.id = attempt.id;
     busy = true; $('submit').disabled = true; $('submit').textContent = 'Wrapping your order…'; $('submit').classList.add('busy'); notice('');
-    var done = function () { busy = false; $('submit').disabled = false; $('submit').classList.remove('busy'); $('submit').textContent = 'Order on WhatsApp'; };
+    var done = function () { busy = false; $('submit').disabled = false; $('submit').classList.remove('busy'); ticks(); };
 
     send(cfg.api, o).then(function (r) {
       done();
