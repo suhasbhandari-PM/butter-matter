@@ -12,7 +12,7 @@
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="images/icon.png">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=782207a4">
+<link rel="stylesheet" href="styles.css?v=9206f8fd">
 <script>
   // Decide before first paint, so the page never flashes ahead of the splash.
   // It plays for a new tab, a hard refresh, or a return after 30 minutes away, but never in the middle of an order.
@@ -139,6 +139,7 @@
       <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <div id="totals" class="totals"></div>
       <p class="notice" id="notice" role="alert" hidden></p>
+      <div class="stuck" id="stuck" hidden><p>Stuck? We can sort it out in a chat.</p><a class="help">Message us on WhatsApp</a></div>
       <p class="hint centre demo-note" hidden>Demo: not a real order. Try pincode 560038.</p>
       <p class="hint centre">Ordering opens WhatsApp with everything written out. Press send there to finish.</p>
       <div class="pack" id="pack">
@@ -182,6 +183,8 @@
     <p>Press <strong>send</strong> in WhatsApp so we know this order is yours. We'll reply with the final amount and how to pay.</p>
     <p class="order-id" id="done-id"></p>
     <a class="primary wa" id="done-link">Open WhatsApp</a>
+    <p class="hint">WhatsApp didn't open, or something looks wrong?</p>
+    <a class="help">Message us</a>
     <button type="button" class="plain" id="again">Start a new order</button>
     <p class="demo" hidden><button type="button" class="replay">See the demo again</button></p>
   </section>
@@ -190,6 +193,8 @@
 <footer>
   <p class="tag">all our cookies are made with brown butter.</p>
   <p class="caps">Eggless · Small batch</p>
+  <p class="ask">Questions, or something not working?</p>
+  <a class="help">Message us on WhatsApp</a>
   <a href="#about" id="foot-about">About the baker</a>
 </footer>
 
@@ -209,10 +214,24 @@
   </div>
 </dialog>
 <script src="config.js"></script>
+<script>
+  // Help buttons work even if the rest of the site doesn't load. app.js adds the order details to the message.
+  (function () {
+    var n = (window.BM_CONFIG || {}).whatsapp;
+    document.querySelectorAll('.help').forEach(function (a) { if (n) a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent('Hi Butter Matter! I need some help with the website.'); else a.hidden = true; });
+    setTimeout(function () { // still no menu: slow connection, or something broke
+      var oven = document.querySelector('#menu .oven');
+      if (!n || !oven) return;
+      var p = document.createElement('p'), a = document.querySelector('footer .help').cloneNode(true);
+      p.textContent = 'This is taking longer than usual. You can order in a chat instead.';
+      oven.parentNode.append(p, a);
+    }, 9000);
+  })();
+</script>
 <script src="splash.js?v=2415fcb6"></script>
 <script src="fx.js?v=cb97de03"></script>
 <script src="map.js?v=eef27eac"></script>
 <script src="demo.js?v=3488f63c"></script>
-<script src="app.js?v=3f101cc1"></script>
+<script src="app.js?v=d8aab625"></script>
 </body>
 </html>

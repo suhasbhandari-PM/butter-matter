@@ -516,7 +516,7 @@
     if (!attempt || attempt.key !== key) attempt = { key: key, id: newId(o.date) };
     o.id = attempt.id;
     if (document.activeElement) document.activeElement.blur(); // put the keyboard away
-    busy = true; $('submit').disabled = true; $('submit').textContent = 'Wrapping your order…'; $('submit').classList.add('busy'); notice('');
+    busy = true; $('submit').disabled = true; $('submit').textContent = 'Wrapping your order…'; $('submit').classList.add('busy'); notice(''); stuck('');
     var done = function () { busy = false; $('submit').disabled = false; $('submit').classList.remove('busy'); ticks(); };
 
     send(cfg.api, o).then(function (r) {
@@ -528,6 +528,7 @@
         return notice('Our prices were just updated, so your total has changed. Please check it above, then tap Order on WhatsApp again.');
       }
       if (r.code === 'rejected') {
+        stuck(r.message);
         if (r.field === 'date' || r.field === 'slot' || r.field === 'pincode') { fail(r.field, r.message); focusOn(r.field); } else notice(r.message);
         if (r.field === 'date' || r.field === 'slot' || r.field === 'items') refresh();
         return;
@@ -555,6 +556,18 @@
   function refresh() {
     return send(cfg.api).then(function (r) { use(r); render(); if (!lines().length && !$('view-checkout').hidden) history.back(); }).catch(function () {});
   }
+  /* Help buttons open a chat that already says what the customer was doing. The address is left out. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.help');
+    if (!a || !cfg.whatsapp) return;
+    var last = $('view-done').hidden ? null : store.get('bm-done'), trouble = $('stuck').hidden ? '' : $('stuck').dataset.why;
+    var t = 'Hi Butter Matter! I need some help' + (last ? ' with my order ' + last.id + '.' : ' with the website.');
+    if (!last && data && lines().length) t += '\n\nI was ordering:\n' + lines().map(function (l) { return l.qty + ' x ' + l.m.name; }).join('\n') + (chosenDate() ? '\nFor: ' + when({ date: chosenDate(), slot: chosenSlot() }) : '');
+    if (!last && trouble) t += '\n\nThe website said: ' + trouble;
+    a.href = waLink((demo ? '[DEMO, not a real order]\n\n' : '') + t);
+  });
+  function stuck(why) { $('stuck').hidden = !why; $('stuck').dataset.why = why || ''; }
+
   function sorry() {
     var box = $('menu'); box.textContent = '';
     box.appendChild(el('p', { 'class': 'state', text: "We couldn't load the menu just now." + (cfg.whatsapp ? ' You can still order with us directly.' : ' Please try again in a little while.') }));

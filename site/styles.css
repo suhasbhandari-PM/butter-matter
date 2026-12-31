@@ -222,6 +222,15 @@ legend.ok::after,form>label.ok::after{content:'✓';display:inline-grid;place-it
 #view-done{text-align:center}#view-done>p{margin:16px auto;max-width:42ch}
 #view-done .order-id{font-size:22px;font-weight:700;background:var(--butter);border-radius:16px;padding:14px}
 
+/* Help: always there, but quieter than the order button */
+.help{display:block;width:fit-content;min-height:44px;margin:8px auto 0;padding:9px 20px;border:2px solid #1b7a4b;border-radius:22px;background:#fffdfb;color:#14613b;font-size:16px;font-weight:600;line-height:1.35;text-decoration:none}
+.help[hidden],.stuck[hidden]{display:none}
+.help:active{background:#e3f1e9}
+.stuck{margin:14px 0;text-align:center}
+.stuck p,footer .ask{margin:0;font-size:15px}
+footer .ask{margin-top:22px}
+footer .help{margin-bottom:18px}
+#view-done .help{margin-bottom:16px}
 footer{text-align:center;padding:64px 20px 32px}
 .tag{font-size:21px;margin-bottom:12px}
 @media(min-width:700px){:root{--awning:160px}.home{width:230px;margin-top:50px}.whys{grid-template-columns:repeat(3,1fr)}.item{grid-template-columns:170px minmax(0,1fr);gap:22px;padding:20px}.item .pic{width:170px;height:170px}}
