@@ -86,6 +86,10 @@ test('setup adds a missing setting without changing the others', w => {
   const d = w.sheets.Settings.d; d.splice(d.findIndex(r => r[0] === 'Time slots'), 1); w.set('Settings', 'Notice days', 'Value', 4);
   assert.deepEqual(w.get().slots, []); w.studio.setup(); assert.equal(w.get().slots.length, 3); assert.equal(d.filter(r => r[0] === 'Notice days')[0][1], 4);
 });
+test('menu groups reach the site and studio, and an older sheet without them still works', w => {
+  assert.deepEqual([...new Set(w.get().menu.map(m => m.group))], ['Cookies', 'Boxes and gifts']); assert.equal(w.studio.getState().menu[0].group, 'Cookies');
+  w.sheets.Menu.d.forEach(r => r.pop()); assert.equal(w.get().menu[0].group, ''); assert(w.post(w.order()).ok); w.studio.setup(); assert(w.sheets.Menu.d[0].includes('Group'));
+});
 test('about page text comes from the sheet', w => { w.set('Settings', 'About name', 'Value', 'Asha'); assert.equal(w.get().about.name, 'Asha'); assert.match(w.get().about.story, /SAMPLE/); });
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

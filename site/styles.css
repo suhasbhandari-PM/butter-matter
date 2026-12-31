@@ -23,6 +23,7 @@ h1:focus{outline:none}
 .awning::after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--logo-brown);transform:scaleX(0);transition:transform .3s}
 .awning.slim::after{transform:none}
 .awning.still{position:relative;top:auto} /* checkout: leave the room to the form and its order bar */
+.awning.inner::after{transform:none;transition:none} /* already there on inner pages: growing in looked like a scroll bar */
 .awning.inner{margin-top:calc(58px - var(--awning));margin-bottom:28px}
 .awning.still{margin-bottom:6px}
 #view-checkout #cart-lines{margin:6px 0 16px}
@@ -51,6 +52,7 @@ h1:focus{outline:none}
 .hero{text-align:center;padding:8px 0 32px}
 .hero .caps{margin-top:14px}
 .state{text-align:center;padding:32px 0}
+.group+.group{margin-top:34px}.group h2{margin-bottom:12px}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .item{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:center;background:var(--butter);border-radius:24px;padding:16px}
 .item:nth-child(even){background:var(--sky)}
@@ -117,7 +119,9 @@ form>.hint:first-child{margin-bottom:6px}
 .req{color:#a32d1c;font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dates{scrollbar-width:none;display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:3px 20px 6px;position:relative}
-@media(hover:hover){.dates{scrollbar-width:thin;scrollbar-color:transparent transparent}.dates:hover{scrollbar-color:#d9c6b9 transparent}} /* with a mouse, the bar shows only while pointing at the dates */
+/* Touch screens: no scroll bars at all, people just swipe. The second rule is for older iPhones. */
+@media(pointer:coarse){html{scrollbar-width:none}html::-webkit-scrollbar,.dates::-webkit-scrollbar{display:none}}
+@media(hover:hover) and (pointer:fine){.dates{scrollbar-width:thin;scrollbar-color:transparent transparent}.dates:hover{scrollbar-color:#d9c6b9 transparent}} /* with a mouse, the bar shows only while pointing at the dates */
 .dates label{flex:none;position:relative}
 .dates input{position:absolute;opacity:0;inset:0;height:100%;min-height:0}
 .dates span{display:grid;place-content:center;justify-items:center;min-width:60px;min-height:48px;padding:4px 8px;border-radius:14px;border:1.5px solid #a98d7e;background:#fffdfb;font-size:13px;line-height:1.25;white-space:nowrap}
@@ -133,7 +137,8 @@ legend.ok::after,form>label.ok::after{content:'✓';display:inline-grid;place-it
 .cheer:not(:empty){font-weight:600;margin-top:6px;animation:cheer .4s cubic-bezier(.3,1.7,.5,1)}
 @keyframes cheer{from{transform:translateY(8px) scale(.96)}}
 .pack{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(16px,calc(50vw - 300px)) calc(10px + env(safe-area-inset-bottom));background:var(--butter);border-top:3px solid var(--logo-brown);transition:transform .2s}
-.pack.typing{transform:translateY(110%)} /* out of the way while the keyboard is up */
+.pack.away{transform:translateY(110%)}
+.pack.typing{padding-top:5px;padding-bottom:5px}.pack.typing #box{width:46px}.pack.typing .sum-up span{display:none}.pack.typing .sum-up strong{font-size:18px}.pack.typing .primary{min-height:44px;padding-top:4px;padding-bottom:4px}
 #box{flex:none;width:68px;overflow:visible;transform-origin:50% 92%}
 /* The CSS below is only the before and after of each step, and undoing one. The entrances are in fx.js. */
 #box .part{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.4);transition:transform .2s,opacity .15s}
@@ -153,7 +158,8 @@ legend.ok::after,form>label.ok::after{content:'✓';display:inline-grid;place-it
 .sum-up strong{font-size:20px;font-variant-numeric:tabular-nums;justify-self:start}
 .pack .primary{width:auto;margin-left:auto;font-size:16px;min-height:50px;line-height:1.2;padding:8px 18px;border:2px solid var(--brown)}
 .pack .primary.todo{background:var(--cream);color:var(--brown)}
-.demo{width:fit-content;margin:0 auto 14px;padding:4px 14px;border-radius:14px;background:var(--sky);font-size:14px;font-weight:600;text-align:center}
+.demo{width:fit-content;margin:0 auto 14px;padding:0 14px;border-radius:14px;background:var(--sky);font-size:14px;font-weight:600;text-align:center}
+.replay{border:0;background:none;min-height:44px;padding:0 6px;font:inherit;text-decoration:underline;text-underline-offset:4px}
 #ready{position:absolute;left:max(14px,calc(50vw - 302px));bottom:calc(100% + 12px);padding:7px 14px;border:3px solid var(--logo-brown);border-radius:16px;background:var(--cream);font:800 17px/1.2 Fraunces,Georgia,serif;white-space:nowrap;opacity:0;pointer-events:none;transform-origin:34px 100%}
 #ready::after{content:"";position:absolute;left:26px;bottom:-8px;width:10px;height:10px;background:var(--cream);border:solid var(--logo-brown);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .pack .primary{position:relative;overflow:hidden;transition:transform .22s cubic-bezier(.3,1.7,.5,1),background-color .3s,color .3s}

@@ -48,7 +48,7 @@ If you edit a script later, use **Deploy > Manage deployments > Edit > New versi
 5. See the money in your bank or UPI app, then tap **Mark paid**. Screenshots can be faked.
 6. **Bake list** shows what to make for each date.
 
-Sold out? Use the **Menu** tab on the studio page. Prices, new items, photos, delivery fees, time slots and your About page (in `Settings`) are edited in the Google Sheets app. For a photo, paste a public image address into the Image column.
+Sold out? Use the **Menu** tab on the studio page. Prices, new items, photos, delivery fees, time slots and your About page (in `Settings`) are edited in the Google Sheets app. Items with the same **Group** in the `Menu` tab are shown together under that heading. For a photo, paste a public image address into the Image column.
 
 If an order arrives saying "Please verify the total", it may not have been saved. Add it to the `Orders` tab by hand if it is missing, with a unique ID, status, name, phone, date, time slot, items and items total.
 
@@ -60,7 +60,7 @@ If an order arrives saying "Please verify the total", it may not have been saved
 - [ ] Studio link does not open in a private browser window
 - [ ] Full order on a real iPhone and Android phone, including from Instagram, with a Rs 1 payment
 - [ ] "Use my current location" tried on both phones: allow it, refuse it, and check the pincode it fills in
-- [ ] Checkout bar hides while the phone keyboard is open, and comes back after
+- [ ] While typing on both phones, the checkout bar gets slimmer and sits just above the keyboard, and never covers the field
 - [ ] FSSAI registration and Cloudflare's current free-plan terms checked
 - [ ] Cancellation and refund wording decided
 
@@ -69,4 +69,4 @@ Placeholder photos: CC0 (public domain) from rawpixel, image pages 5926269, 6026
 Fonts: Fraunces and DM Sans, both under the SIL Open Font License.
 
 ## The demo on GitHub Pages
-https://suhasbhandari-pm.github.io/butter-matter/ always runs as a demo: a sample menu from `site/demo.js`, and orders that are never saved. WhatsApp still opens to the number in `site/config.js`, with the message marked `[DEMO, not a real order]`. The real site goes on Cloudflare Pages, where the demo switches itself off. To see the demo on this computer, add `?demo` to the preview address.
+https://suhasbhandari-pm.github.io/butter-matter/ always runs as a demo: a sample menu from `site/demo.js`, and orders that are never saved. WhatsApp still opens to the number in `site/config.js`, with the message marked `[DEMO, not a real order]`. The real site goes on Cloudflare Pages, where the demo switches itself off. **Replay** starts it again from the opening animation. To see the demo on this computer, add `?demo` to the preview address.

@@ -212,7 +212,7 @@ function readMenu_(ss) {
     .map(function (r) {
       return {
         id: String(r['ID']), name: String(r['Name']), desc: String(r['Description']),
-        price: r['Price'], image: String(r['Image']), status: r['Status'],
+        price: r['Price'], image: String(r['Image']), status: r['Status'], group: String(r['Group'] || '').trim(),
         from: day_(ss, r['Available from']), to: day_(ss, r['Available until'])
       };
     });

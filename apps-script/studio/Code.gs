@@ -22,10 +22,15 @@ function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.setSpreadsheetTimeZone(TZ);
 
-  tab_(ss, 'Menu', ['ID', 'Name', 'Description', 'Price', 'Image', 'Sort', 'Status', 'Available from', 'Available until'], [
-    ['classic', 'SAMPLE Brown Butter Classic', 'Replace this with your own item.', 100, 'images/sample-classic.jpg', 1, 'Available', '', ''],
-    ['chocolate', 'SAMPLE Dark Chocolate Chunk', 'Replace this with your own item.', 120, 'images/sample-chocolate.jpg', 2, 'Available', '', ''],
-    ['seasonal', 'SAMPLE Seasonal Cookie', 'Replace this with your own item.', 140, 'images/sample-seasonal.jpg', 3, 'Sold out', '', '']
+  tab_(ss, 'Menu', ['ID', 'Name', 'Description', 'Price', 'Image', 'Sort', 'Status', 'Available from', 'Available until', 'Group'], [
+    ['classic', 'SAMPLE Brown Butter Classic', 'Replace this with your own item.', 100, 'images/sample-classic.jpg', 1, 'Available', '', '', 'Cookies'],
+    ['chocolate', 'SAMPLE Dark Chocolate Chunk', 'Replace this with your own item.', 120, 'images/sample-chocolate.jpg', 2, 'Available', '', '', 'Cookies'],
+    ['toffee', 'SAMPLE Salted Toffee', 'Replace this with your own item.', 130, 'images/sample-toffee.svg', 3, 'Available', '', '', 'Cookies'],
+    ['oat', 'SAMPLE Oat and Raisin', 'Replace this with your own item.', 110, 'images/sample-oat.svg', 4, 'Sold out', '', '', 'Cookies'],
+    ['seasonal', 'SAMPLE Seasonal Cookie', 'Replace this with your own item.', 140, 'images/sample-seasonal.jpg', 5, 'Sold out', '', '', 'Cookies'],
+    ['box4', 'SAMPLE Box of 4', 'Replace this with your own item.', 420, 'images/sample-box4.svg', 6, 'Available', '', '', 'Boxes and gifts'],
+    ['box12', 'SAMPLE Party Box of 12', 'Replace this with your own item.', 1200, 'images/sample-box12.svg', 7, 'Available', '', '', 'Boxes and gifts'],
+    ['gift', 'SAMPLE Festive Gift Box', 'Replace this with your own item.', 950, 'images/sample-gift.svg', 8, 'Sold out', '', '', 'Boxes and gifts']
   ], { 'Status': MENU_STATUSES });
 
   tab_(ss, 'Settings', ['Setting', 'Value', 'What it does'], [
@@ -90,7 +95,7 @@ function getState() {
       slots: String(s['Time slots'] || '').split(',').map(function (t) { return t.trim(); }) },
     orders: table_(ss, 'Orders').rows.map(function (r) { return order_(ss, r); }).reverse(),
     menu: table_(ss, 'Menu').rows.map(function (r) {
-      return { id: String(r['ID']), name: String(r['Name']), price: r['Price'], status: String(r['Status']) };
+      return { id: String(r['ID']), name: String(r['Name']), price: r['Price'], status: String(r['Status']), group: String(r['Group'] || '') };
     })
   };
 }

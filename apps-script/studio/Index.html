@@ -202,7 +202,9 @@ function draw() {
 
   if (tab === 'menu') {
     add(el('p', { 'class': 'muted', text: 'Changes show the next time someone opens the website. Edit names, prices and photos in the Google Sheet.' }));
+    var group = '';
     state.menu.forEach(function (m) {
+      if (m.group !== group) { group = m.group; if (group) add(el('h2', { text: group })); }
       var s = el('select', { 'aria-label': 'Availability of ' + m.name });
       ['Available', 'Sold out', 'Hidden'].forEach(function (v) { var op = el('option', { value: v, text: v }); if (v === m.status) op.selected = true; s.appendChild(op); });
       s.onchange = function () { var v = s.value; s.value = m.status; call('setMenuStatus', [m.id, v], function () { say(m.name + ': ' + v); }); };

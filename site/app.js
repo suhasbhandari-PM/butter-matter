@@ -103,7 +103,8 @@
   var pics = {}, slots = {};
   function render() {
     pics = {}; slots = {};
-    var ul = el('ul', { 'class': 'items' });
+    // Groups appear in the order their first item does. Items without a group come under no heading.
+    var groups = [], lists = {};
     data.menu.forEach(function (m, i) {
       var sold = m.status !== 'Available', pic;
       if (m.image) {
@@ -113,7 +114,12 @@
       var when = m.from && m.to ? 'For delivery ' + nice(m.from) + ' to ' + nice(m.to) : m.from ? 'For delivery from ' + nice(m.from) : m.to ? 'For delivery until ' + nice(m.to) : '';
       pics[m.id] = pic;
       if (!sold) slots[m.id] = el('span', {});
-      ul.appendChild(el('li', { 'class': 'item' + (sold ? ' sold' : '') }, [pic, el('div', {}, [
+      var g = 'g-' + (m.group || '');
+      if (!lists[g]) {
+        lists[g] = el('ul', { 'class': 'items' });
+        groups.push(el('section', { 'class': 'group' }, [m.group ? el('h2', { text: m.group }) : null, lists[g]]));
+      }
+      lists[g].appendChild(el('li', { 'class': 'item' + (sold ? ' sold' : '') }, [pic, el('div', {}, [
         el('h3', { text: m.name }),
         m.desc ? el('p', { text: m.desc }) : null,
         when ? el('p', { text: when }) : null,
@@ -121,7 +127,8 @@
       ])]));
     });
     $('menu').textContent = '';
-    $('menu').appendChild(data.menu.length ? ul : el('p', { 'class': 'state', text: 'The menu is resting. Please check back soon.' }));
+    if (groups.length) groups.forEach(function (n) { $('menu').appendChild(n); });
+    else $('menu').appendChild(el('p', { 'class': 'state', text: 'The menu is resting. Please check back soon.' }));
 
     update();
   }
@@ -365,25 +372,43 @@
   }
   function settle() {
     var open = packed && !$('view-checkout').hidden;
-    if (open && $('pack').classList.contains('typing')) return; // the bar is hidden: save the packing until it can be seen
+    if (open && $('pack').classList.contains('away')) return; // the bar is hidden: save the packing until it can be seen
     var gained = Object.keys(target).filter(function (k) { return packed && target[k] && !packed[k]; });
     Object.keys(target).forEach(function (k) { $('box').classList.toggle('has-' + k, target[k]); });
     packed = target;
     if (open) fx.pack($('box'), gained, $('submit'), $('ready'));
   }
 
-  /* Hide the bar while the on-screen keyboard is open, so it never covers the field being typed in. */
-  var tallest = 0, lastWidth = 0;
+  /* While the on-screen keyboard is open, the bar gets slimmer and sits right on top of it.
+     Phones differ: some shrink the page for the keyboard, others lay it over the page, so measure where the visible part ends. */
+  var tallest = 0, lastWidth = 0, lift = 0;
   function keyboard() {
-    var h = window.visualViewport ? visualViewport.height * visualViewport.scale : innerHeight, el = document.activeElement;
+    var vv = window.visualViewport, bar = $('pack'), el = document.activeElement;
+    var h = vv ? vv.height * vv.scale : innerHeight, zoomed = vv && vv.scale > 1.02;
     if (innerWidth !== lastWidth) { lastWidth = innerWidth; tallest = 0; }
     tallest = Math.max(tallest, h);
-    var was = $('pack').classList.contains('typing');
-    $('pack').classList.toggle('typing', h < tallest * .75 && !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.type !== 'radio');
-    if (was && !$('pack').classList.contains('typing')) setTimeout(settle, 220); // once the bar has slid back
+    var was = bar.className, typing = h < tallest * .75 && !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.type !== 'radio';
+    var away = typing && (h < 260 || zoomed); // sideways or zoomed in there is no room to spare
+    bar.className = 'pack' + (typing ? ' typing' : '') + (away ? ' away' : '');
+    var up = typing && !away && vv ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom + lift - vv.offsetTop - vv.height)) : 0;
+    if (up !== lift) { lift = up; bar.style.bottom = up ? up + 'px' : ''; }
+    if (was !== bar.className) {
+      if (typing && !away) uncover();
+      if (/away/.test(was)) setTimeout(settle, 220); // once the bar has slid back
+    }
   }
-  (window.visualViewport || window).addEventListener('resize', keyboard);
+  function uncover() { // keep the field being typed in clear of the bar
+    var el = document.activeElement, bar = $('pack');
+    if (!bar.classList.contains('typing') || bar.classList.contains('away') || !form.contains(el) || bar.contains(el)) return;
+    var over = el.getBoundingClientRect().bottom + 14 - bar.getBoundingClientRect().top;
+    if (over > 0) scrollBy(0, over);
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', keyboard); visualViewport.addEventListener('scroll', keyboard); }
+  else addEventListener('resize', keyboard);
+  form.addEventListener('focusin', function () { setTimeout(uncover, 350); }); // after the browser's own scrolling
   form.addEventListener('focusout', function () { setTimeout(keyboard, 50); });
+  // Tapping the bar while typing shouldn't close the keyboard: it may be about to move to the next field.
+  $('pack').addEventListener('mousedown', function (e) { if (this.classList.contains('typing')) e.preventDefault(); });
   keyboard();
   function check() {
     var bad = problems(), first = null;
@@ -463,6 +488,7 @@
     var key = JSON.stringify(o);
     if (!attempt || attempt.key !== key) attempt = { key: key, id: newId(o.date) };
     o.id = attempt.id;
+    if (document.activeElement) document.activeElement.blur(); // put the keyboard away
     busy = true; $('submit').disabled = true; $('submit').textContent = 'Wrapping your order…'; $('submit').classList.add('busy'); notice('');
     var done = function () { busy = false; $('submit').disabled = false; $('submit').classList.remove('busy'); ticks(); };
 
