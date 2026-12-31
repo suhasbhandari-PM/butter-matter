@@ -14,8 +14,26 @@
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script>
-  // Decide before first paint, so the page never flashes ahead of the splash. Once per visit.
-  try { if (!sessionStorage.getItem('bm-splash')) document.documentElement.className = 'splashing'; } catch (e) {}
+  // Decide before first paint, so the page never flashes ahead of the splash.
+  // It plays once per session: a new tab, or a return after 30 minutes away. A refresh does not replay it.
+  (function () {
+    var KEY = 'bm-last-seen', last = 0;
+    function seen() { try { sessionStorage.setItem(KEY, Date.now()); } catch (e) {} }
+    try { last = +sessionStorage.getItem(KEY) || 0; } catch (e) {}
+    if (Date.now() - last > 30 * 60000) document.documentElement.className = 'splashing';
+    seen();
+    var away = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { away = Date.now(); return seen(); }
+      // Back after a long gap with the page still in memory: reload for the splash and a fresh menu, but never mid-order.
+      if (away && Date.now() - away > 30 * 60000 && !(history.state || {}).view) {
+        removeEventListener('pagehide', seen);
+        try { sessionStorage.removeItem(KEY); } catch (e) {}
+        location.reload();
+      }
+    });
+    addEventListener('pagehide', seen);
+  })();
 </script>
 </head>
 <body>

@@ -225,7 +225,6 @@
   function resized() { if (innerWidth !== screenWidth) finish(); } // phone toolbars change only the height
   function skip() { if (leaving === null) leaving = performance.now(); }
 
-  try { sessionStorage.setItem('bm-splash', '1'); } catch (e) {}
   addEventListener('keydown', skip);
   addEventListener('resize', resized);
   splash.addEventListener('click', skip);
