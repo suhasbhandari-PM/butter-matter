@@ -1,5 +1,5 @@
 // node tests/dev-server.js  ->  website: http://localhost:8080   studio: http://localhost:8080/studio
-// Runs the real scripts against a pretend sheet in memory. Nothing is sent anywhere.
+// Runs the real scripts against a pretend sheet in memory. The sheet is pretend, but WhatsApp opens with the real number from site/config.js.
 const http = require('http'), fs = require('fs'), path = require('path'), { create } = require('./fake-google');
 const site = path.resolve(__dirname, '../site'), port = +process.argv[2] || 8080, w = create();
 w.sheets['Delivery areas'].d.push(['560001', 'Test area', 80, 'Yes'], ['560002', 'Far away', 0, 'No']);
@@ -10,7 +10,7 @@ const shim = `<script>window.google={script:{get run(){let ok=()=>{},no=()=>{};c
 http.createServer((q, s) => {
   const url = q.url.split('?')[0], out = (b, t = 'application/json', c = 200) => { s.writeHead(c, { 'content-type': t, 'cache-control': 'no-store' }); s.end(b); };
   let body = ''; q.on('data', d => { body += d; }).on('end', () => {
-    if (url === '/config.js') return out(fs.readFileSync(site + '/config.js', 'utf8') + `;BM_CONFIG.api='/api';BM_CONFIG.whatsapp='910000000000';`, 'text/javascript');
+    if (url === '/config.js') return out(fs.readFileSync(site + '/config.js', 'utf8') + `;BM_CONFIG.api='/api';BM_CONFIG.whatsapp=BM_CONFIG.whatsapp||'910000000000';`, 'text/javascript');
     if (url === '/api') return down ? out('down', 'text/html', 500) : out(JSON.stringify(q.method === 'POST' ? w.post(body) : w.get()));
     if (url === '/studio') return out(fs.readFileSync(path.join(__dirname, '../apps-script/studio/Index.html'), 'utf8').replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1">' + shim), 'text/html');
     if (url === '/rpc') { const [k, a] = JSON.parse(body); try { return out(JSON.stringify({ value: w.studio[k](...a) })); } catch (e) { return out(JSON.stringify({ error: e.message })); } }

@@ -8,7 +8,7 @@
 - `tests/`: checks and a local preview. Never upload this
 
 ## Preview on this computer
-Needs Node.js. Uses a pretend sheet, so nothing is sent anywhere.
+Needs Node.js. Uses a pretend sheet, so orders are not kept. WhatsApp opens with the real number from `site/config.js`, but nothing is sent until you press send.
 
     node tests/dev-server.js
 
