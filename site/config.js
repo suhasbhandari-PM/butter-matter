@@ -4,6 +4,6 @@ window.BM_CONFIG = {
   api: '',
   // WhatsApp Business number with country code, digits only, e.g. 91XXXXXXXXXX
   whatsapp: '',
-  // Opening animation: 'both' takes turns, or choose 'bake' or 'unwrap'
-  splash: 'both'
+  // Opening animation: 'unwrap', 'bake', or 'both' to take turns
+  splash: 'unwrap'
 };

@@ -1,7 +1,7 @@
-/* Splash: two short openings that take turns, one per visit.
-   "bake": dough drops, bakes and snaps open. "unwrap": striped paper peels off a block of butter.
+/* Splash: two short openings. config.js picks one, or lets them take turns.
+   "bake": dough drops, bakes and snaps open. "unwrap": a striped packet folds open to show a block of butter.
    Both end with the logo gliding up to its place on the awning. Tap or press a key to skip.
-   To always use one, set splash: 'bake' or 'unwrap' in config.js. Preview with ?splash=unwrap */
+   Preview either with ?splash=bake or ?splash=unwrap */
 (function () {
   var root = document.documentElement;
   if (root.className !== 'splashing') return;
@@ -105,37 +105,96 @@
     } };
   }
 
-  /* ---------- opening 2: the unwrap ---------- */
+  /* ---------- opening 2: unwrapping a block of butter ---------- */
+  // Plain background: only the packet is striped, so it reads as wrapping paper.
   function unwrap() {
-    var cover = Math.max(W / (740 * unit), H / (400 * unit)) * 1.1;
-    var flaps = [-1, 1].map(function (dir) {
-      var f = el(svg, 'g'), c = clip(f, ''), paper = el(f, 'g', { 'clip-path': c.url });
-      for (var x = W / 2 - 179 - Math.ceil(W / 716) * 358; x < W; x += 358) // lines up with the stripes behind
-        el(paper, 'image', { href: 'images/stripes.svg', x: x, width: 358.5, height: H, preserveAspectRatio: 'none' });
-      return { g: f, dir: dir, clip: c.path, shade: el(f, 'path', { fill: INK, opacity: .14 }), fold: el(f, 'path', { fill: '#fffaf3', stroke: '#e2cdb8', 'stroke-width': 1.5 }) };
-    });
-    var g = scene(), twinkle = stars(g, [[58, 318, .9], [335, 300, .7], [342, 480, 1]]), seal = el(g, 'g');
-    el(seal, 'circle', { r: 44, fill: '#b5702c', stroke: INK, 'stroke-width': 3 });
-    el(seal, 'path', { d: 'M-30 -14C-24 -27 -14 -33 0 -35', fill: 'none', stroke: '#dda55f', 'stroke-width': 5, 'stroke-linecap': 'round' });
-    el(seal, 'text', { y: 15, 'text-anchor': 'middle', 'font-family': 'Fraunces,Georgia,serif', 'font-weight': 800, 'font-size': 44, fill: BUTTER }).textContent = 'b';
-    // An edge of paper bowing as it is pulled: from (x) at the top to (x) at the bottom.
-    function band(x1, bow1, x2, bow2) {
-      return 'M' + x1 + ' -10Q' + (x1 + bow1) + ' ' + H / 2 + ' ' + x1 + ' ' + (H + 10) + 'L' + x2 + ' ' + (H + 10) + 'Q' + (x2 + bow2) + ' ' + H / 2 + ' ' + x2 + ' -10Z';
+    var L = 75, R = 315, TOP = 325, BOT = 455, MID = 390, SIDE = 22; // the block, in drawing units
+    var under = scene(), over = scene(), twinkle = stars(over, [[48, 306, .9], [342, 312, .7], [338, 484, 1]]);
+    svg.insertBefore(under, logo);
+
+    function paper(turn) { // striped wrapping paper, cut slightly unevenly like the logo
+      var id = 'sp' + (++uid), p = el(el(svg, 'defs'), 'pattern', { id: id, width: 48, height: 160, x: L - 7, patternUnits: 'userSpaceOnUse', patternTransform: turn ? 'rotate(90 195 390)' : '' });
+      el(p, 'path', { d: 'M0 0H48V160H0Z', fill: '#fbf6f0' });
+      el(p, 'path', { d: 'M8 0C7 50 9 100 8 160H24C25 110 23 60 24 0Z', fill: '#a9cde3' });
+      el(p, 'path', { d: 'M36 0C37 60 35 110 36 160H41C40 100 42 50 41 0Z', fill: INK });
+      return 'url(#' + id + ')';
     }
-    return { end: 2700, speed: 1.6, draw: function (t) {
-      var drop = P(t, 450, 750);
-      move(seal, 'translate(195 ' + (390 + cube(drop) * (H / 2 / q + 60)) + ') rotate(' + drop * 50 + ') scale(' + back(P(t, 0, 350)) * (1 + .12 * Math.sin(P(t, 350, 450) * Math.PI)) + ')');
+    var striped = paper(false), crossways = paper(true), PLAIN = '#fffaf3';
+    var line = { stroke: INK, 'stroke-width': 4, 'stroke-linejoin': 'round' };
+    function sheet(parent, fill) { var n = el(parent, 'path', line); n.setAttribute('fill', fill); return n; }
+
+    var shadow = el(under, 'rect', { x: L + 7, y: TOP + 14, width: R - L, height: BOT - TOP + SIDE, rx: 10, fill: INK, opacity: .14 });
+    // Every flap is drawn twice: striped outside above the butter, plain inside once it folds past flat.
+    var ends = [-1, 1].map(function (dir) { return { dir: dir, inside: sheet(under, PLAIN), outside: sheet(over, crossways) }; });
+    var backSheet = el(under, 'rect', { x: L, y: TOP, width: R - L, height: BOT - TOP + SIDE - 2, rx: 5, fill: PLAIN });
+    var flaps = [1, -1].map(function (dir) { return { dir: dir, inside: sheet(under, PLAIN), crease: el(under, 'path', { fill: 'none', stroke: '#e2cdb8', 'stroke-width': 2 }), outside: sheet(over, striped) }; });
+    var front = sheet(over, striped), frontShade = el(over, 'path', { fill: INK, opacity: .22 });
+    var strip = 'M' + L + ' ' + BOT + 'H' + R + 'V' + (BOT + SIDE - 6) + 'Q' + R + ' ' + (BOT + SIDE) + ' ' + (R - 6) + ' ' + (BOT + SIDE) + 'H' + (L + 6) + 'Q' + L + ' ' + (BOT + SIDE) + ' ' + L + ' ' + (BOT + SIDE - 6) + 'Z';
+    front.setAttribute('d', strip); frontShade.setAttribute('d', strip);
+    over.appendChild(flaps[0].outside); // the top flap closes over the bottom one
+
+    var seal = el(over, 'g');
+    el(seal, 'circle', { r: 27, fill: '#b5702c', stroke: INK, 'stroke-width': 4 });
+    el(seal, 'path', { d: 'M-18 -8C-14 -16 -8 -19 0 -20', fill: 'none', stroke: '#dda55f', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    el(seal, 'text', { y: 10, 'text-anchor': 'middle', 'font-family': 'Fraunces,Georgia,serif', 'font-weight': 800, 'font-size': 29, fill: BUTTER }).textContent = 'b';
+
+    // The butter itself, in logo units, so it can soften into the label. Distances from the centre at 72 even steps.
+    var RADII = [415,421,431,445,461,469,444,378,342,322,306,291,277,266,257,250,246,243,242,242,244,248,255,263,275,291,313,341,379,423,450,464,457,440,427,422,422,427,437,449,460,462,451,401,353,320,300,284,272,265,259,253,249,245,243,243,245,248,254,262,274,289,308,333,364,397,425,439,434,424,416,412];
+    var LABEL = blob.getAttribute('d'), HALFW = (R - L) / 2 / .36, HALFH = (BOT - TOP) / 2 / .36;
+    function shape(k, down) {
+      var n = RADII.length, pts = RADII.map(function (r, i) {
+        var a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        var block = 1 / Math.pow(Math.pow(Math.abs(c) / HALFW, 14) + Math.pow(Math.abs(s) / HALFH, 14), 1 / 14);
+        var d = lerp(block, r, k);
+        return [500 + d * c, 500 + d * s + down];
+      }), d = 'M' + pts[0];
+      for (var i = 0; i < n; i++) {
+        var a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n], e = pts[(i + 2) % n];
+        d += 'C' + [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]].map(function (v) { return v.toFixed(1); }).join(' ');
+      }
+      return d + 'Z';
+    }
+    var side = el(null, 'path', { fill: '#eccb74', stroke: INK, 'stroke-linejoin': 'round' });
+    logo.insertBefore(side, blob);
+    blob.setAttribute('stroke', INK); blob.setAttribute('stroke-linejoin', 'round');
+    var marks = el(null, 'g', { fill: 'none', 'stroke-linecap': 'round' }); // spoon measures and a shine, like a real stick
+    logo.insertBefore(marks, blob.nextSibling);
+    [-222, -111, 0, 111, 222].forEach(function (x) { el(marks, 'path', { d: 'M' + (500 + x) + ' 672V630', stroke: '#d3a94f', 'stroke-width': 9 }); });
+    el(marks, 'path', { d: 'M205 362H400M440 362H462', stroke: '#fffaf0', 'stroke-width': 16 });
+
+    return { end: 3050, speed: 1.35, plain: true, draw: function (t) {
+      var pop = back(P(t, 0, 320)), wiggle = Math.sin(P(t, 320, 620) * Math.PI * 4) * 2.2 * (1 - P(t, 320, 620));
+      var fallen = cube(P(t, 1720, 2200)), soft = inOut(P(t, 1850, 2300)), drop = P(t, 560, 860);
+      var packet = 'translate(' + W / 2 + ' ' + H / 2 + ') rotate(' + wiggle + ') scale(' + q * pop + ') translate(-195 -390)';
+      move(over, packet);
+      move(under, packet + ' translate(0 ' + fallen * (H / 2 / q + 160) + ') rotate(' + fallen * 9 + ' 195 390)');
+
+      move(seal, 'translate(' + (195 + drop * 70) + ' ' + (MID - Math.sin(drop * Math.PI) * 40 + cube(drop) * (H / 2 / q + 60)) + ') rotate(' + drop * 160 + ')');
       flaps.forEach(function (f, i) {
-        var p = inOut(P(t, 650 + i * 170, 1500 + i * 170)), dir = f.dir, edge = W / 2 + dir * p * (W / 2 + 20);
-        var bow = -dir * Math.sin(p * Math.PI) * 26 * q, curl = Math.sin(p * Math.PI) * Math.min(W * .24, 240), dark = 26 * q * Math.min(1, p * 6);
-        f.clip.setAttribute('d', band(dir > 0 ? W + 10 : -10, 0, edge, bow));
-        f.shade.setAttribute('d', band(edge, bow, edge - dir * dark, bow * 1.3));
-        f.fold.setAttribute('d', band(edge, bow, edge + dir * curl, bow * .4));
-        fade(f.g, p >= 1 ? 0 : 1);
+        var s = Math.cos(inOut(P(t, 760 + i * 200, 1180 + i * 200)) * Math.PI), hinge = f.dir > 0 ? TOP : BOT;
+        var tip = hinge + f.dir * 74 * s, lift = (1 - Math.abs(s)) * 16; // the free edge swings towards you
+        var d = 'M' + L + ' ' + hinge + 'H' + R + 'L' + (R + lift) + ' ' + tip + 'Q195 ' + (tip + f.dir * s * 7) + ' ' + (L - lift) + ' ' + tip + 'Z';
+        f.outside.setAttribute('d', d); f.inside.setAttribute('d', d);
+        fade(f.outside, s > 0 ? 1 : 0); fade(f.inside, s > 0 ? 0 : 1);
+        var c = hinge + f.dir * 40 * s;
+        f.crease.setAttribute('d', 'M' + (L + 8) + ' ' + c + 'H' + (R - 8)); fade(f.crease, s > 0 ? 0 : 1);
+        if (i) { fade(front, s > 0 ? 1 : 0); fade(frontShade, s > 0 ? .22 : 0); }
       });
-      var s = lerp(cover, 1, inOut(P(t, 1650, 2250)));
-      move(blob, 'translate(' + 500 * (1 - s) + ' ' + 500 * (1 - s) + ') scale(' + s + ')');
-      hop(t, 1150, 45); twinkle(t, 2150);
+      ends.forEach(function (e) {
+        var s = Math.cos(inOut(P(t, 1130, 1500)) * Math.PI), hinge = e.dir > 0 ? R : L, tip = hinge - e.dir * 46 * s;
+        var d = 'M' + hinge + ' ' + TOP + 'L' + tip + ' ' + (MID - 12) + 'V' + (MID + 12) + 'L' + hinge + ' ' + BOT + 'Z';
+        e.outside.setAttribute('d', d); e.inside.setAttribute('d', d);
+        fade(e.outside, s > 0 ? 1 : 0); fade(e.inside, s > 0 ? 0 : 1);
+      });
+      fade(shadow, .14 * (1 - P(t, 760, 1180)));
+
+      var ready = t > 640 ? 1 : 0; // hidden inside the packet until it has stopped moving
+      blob.setAttribute('d', soft === 1 ? LABEL : shape(soft, 0));
+      side.setAttribute('d', shape(soft, SIDE / .36 * (1 - soft)));
+      [blob, side].forEach(function (n) { n.setAttribute('stroke-width', 11 * (1 - soft)); fade(n, ready); });
+      if (soft === 1) fade(side, 0);
+      fade(marks, ready * (1 - P(t, 1800, 2000)));
+      hop(t, 2060, 40); twinkle(t, 2450);
     } };
   }
 
@@ -147,14 +206,15 @@
     try { next = localStorage.getItem('bm-splash-last') === 'bake' ? 'unwrap' : 'bake'; localStorage.setItem('bm-splash-last', next); } catch (e) {}
     return next;
   }
-  var EXIT = 500, over = false, leaving = null, start = null;
+  var EXIT = 500, plain = false, over = false, leaving = null, start = null;
   var target = document.getElementById('logo').getBoundingClientRect(), awning = document.querySelector('.awning').getBoundingClientRect();
 
   // k = 0: logo in the middle on full stripes. k = 1: logo and stripes exactly where the page has them.
   function handOver(k) {
     var s = lerp(unit, target.width / 890, k), x = lerp(W / 2, target.left + 445 * target.width / 890, k), y = lerp(H / 2, target.top + 245 * target.width / 890, k);
     move(logo, 'translate(' + x + ' ' + y + ') scale(' + s + ') translate(-500 -500)');
-    stripes.style.clipPath = 'inset(0 0 ' + (H - awning.height) * k + 'px 0)';
+    // A plain opening rolls the awning down as the logo rises; a striped one shrinks to it.
+    stripes.style.clipPath = 'inset(0 0 ' + (plain ? H - awning.height * k : (H - awning.height) * k) + 'px 0)';
     page.style.opacity = 1 - P(k, .3, 1);
   }
   function finish() {
@@ -173,6 +233,8 @@
   handOver(0);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTimeout(finish, 1200); return; } // just the logo
   var show = choose() === 'unwrap' ? unwrap() : bake();
+  plain = !!show.plain;
+  handOver(0);
   show.draw(0);
   requestAnimationFrame(function frame(now) {
     if (over) return;

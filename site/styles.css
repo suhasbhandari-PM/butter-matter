@@ -88,7 +88,7 @@ footer{text-align:center;padding:64px 20px 32px}
 .splashing,.splashing body{overflow:hidden}
 .splashing #logo{visibility:hidden}
 .splashing #splash{display:block;position:fixed;inset:0;z-index:10;cursor:pointer;animation:gone .3s 6s forwards} /* leaves by itself if the script fails */
-.splash-page,.splash-stripes{position:absolute;inset:0;background:var(--cream)}
-.splash-stripes{background:var(--stripes)}
+.splash-page,.splash-stripes{position:absolute;inset:0;background:var(--sky)}
+.splash-stripes{background:var(--stripes);clip-path:inset(0 0 100% 0)}
 #splash-art{position:absolute;inset:0;width:100%;height:100%}
 @keyframes gone{to{opacity:0;visibility:hidden}}

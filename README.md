@@ -4,7 +4,7 @@
 - `site/`: the website (upload this folder)
 - `apps-script/public/`: script that shows the menu and accepts orders
 - `apps-script/studio/`: your private studio page
-- `ideas/`: playable splash animation options. The site uses 2 and 3 in turn; change this with `splash` in `site/config.js`. Never upload this
+- `ideas/`: early sketches of the splash animations. The finished ones are in `site/splash.js`; choose with `splash` in `site/config.js`. Never upload this
 - `tests/`: checks and a local preview. Never upload this
 
 ## Preview on this computer
