@@ -217,6 +217,7 @@
     if (data) update();
     scrollTo(0, name === 'menu' ? menuScroll : 0); // come back to the same place on the menu
     header();
+    if (name === 'checkout') setTimeout(function () { if (!busy && !$('submit').classList.contains('todo')) fx.ready($('submit')); }, 500); // already filled in
     if (name === 'about') fx.arrive([].slice.call(document.querySelectorAll('.stages li, .whys li')));
     if (name !== 'menu') $('view-' + name).querySelector('h1').focus({ preventScroll: true });
   }
@@ -379,7 +380,9 @@
     if (now.name) $('box-initial').textContent = Array.from(field('name'))[0].toUpperCase();
     if (!busy) {
       $('submit').textContent = left ? left + (left === 1 ? ' thing left' : ' things left') : 'Order on WhatsApp';
+      var turned = packed && !left && $('submit').classList.contains('todo');
       $('submit').classList.toggle('todo', !!left);
+      if (turned) fx.ready($('submit'));
     }
     target = now;
     settle();
@@ -407,6 +410,8 @@
     bar.style.top = typing && !away && vv && vv.offsetTop > 0 ? Math.round(vv.offsetTop) + 'px' : ''; // follow the visible part if the phone has moved it
     if (was !== bar.className) {
       if (typing && !away) uncover();
+      // People look back at the bar when the keyboard closes, so show them again that the order is ready.
+      if (/typing/.test(was) && !typing) setTimeout(function () { if (!busy && !$('submit').classList.contains('todo')) fx.ready($('submit')); }, 250);
       if (/away/.test(was)) setTimeout(settle, 220); // once the bar has slid back
     }
   }

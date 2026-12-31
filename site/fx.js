@@ -156,14 +156,38 @@ window.BMfx = (function () {
             { transform: 'translateY(26px) scale(.3)', opacity: 0, easing: OUT }, { transform: 'translateY(-5px) scale(1.12) rotate(-4deg)', opacity: 1, offset: .1 }, { transform: 'rotate(-2deg)', opacity: 1, offset: .17 },
             { transform: 'rotate(-2deg)', opacity: 1, offset: .9 }, { transform: 'translateY(8px) scale(.9)', opacity: 0 }
           ], { duration: 2400 });
-          button.classList.remove('shine'); void button.offsetWidth; button.classList.add('shine');
-          pop(button, 1.05);
+          pop(button, 1.13); // its shine and pulse are in the css
         });
         return 1700;
       }
     };
     if (steps.length) buzz(10);
     steps.forEach(function (s) { at += play[s](); });
+  }
+
+  /* The order button turning green. It should be impossible to miss, and it can be tapped throughout.
+     It grows from its right edge, so it never leaves the screen. */
+  function ready(button) {
+    if (calm || !button.getClientRects().length) return;
+    var OUT = 'cubic-bezier(.2,.7,.3,1)';
+    button.animate([
+      { transform: 'none', transformOrigin: '92% 50%', easing: 'ease-in' },
+      { transform: 'scale(.78,.7)', transformOrigin: '92% 50%', offset: .13, easing: OUT },
+      { transform: 'scale(1.24,1.3) rotate(-3deg)', transformOrigin: '92% 50%', offset: .33, easing: 'ease-in-out' },
+      { transform: 'scale(1.12,1.1) rotate(3deg)', transformOrigin: '92% 50%', offset: .47, easing: 'ease-in-out' },
+      { transform: 'scale(1.18) rotate(-2.5deg)', transformOrigin: '92% 50%', offset: .6, easing: 'ease-in-out' },
+      { transform: 'scale(.96) rotate(1deg)', transformOrigin: '92% 50%', offset: .8, easing: 'ease-in-out' },
+      { transform: 'none', transformOrigin: '92% 50%' }
+    ], { duration: 950 });
+    button.animate([
+      { boxShadow: '0 0 0 0 rgba(27,122,75,.75)' }, { boxShadow: '0 0 0 30px rgba(27,122,75,0)' }
+    ], { duration: 620, delay: 210, easing: 'ease-out' });
+    setTimeout(function () {
+      if (!button.getClientRects().length || button.classList.contains('todo')) return;
+      buzz([18, 40, 30]);
+      var r = button.getBoundingClientRect(), y = r.top + r.height / 2;
+      [.12, .5, .88].forEach(function (x) { burst(r.left + r.width * x, y, 12); }); // along the whole button
+    }, 230);
   }
 
   /* Call in the same step that draws the cards, so they are never seen before their entrance. */
@@ -200,5 +224,5 @@ window.BMfx = (function () {
     });
   }
 
-  return { calm: calm, buzz: buzz, pop: pop, burst: burst, burstFrom: burstFrom, fly: fly, roll: roll, pack: pack, hide: hide, arrive: arrive, hop: hop };
+  return { calm: calm, buzz: buzz, pop: pop, burst: burst, burstFrom: burstFrom, fly: fly, roll: roll, pack: pack, ready: ready, hide: hide, arrive: arrive, hop: hop };
 })();
