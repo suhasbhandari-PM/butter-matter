@@ -173,6 +173,7 @@
   function view(name) {
     if (!$('view-menu').hidden) menuScroll = scrollY;
     ['menu', 'about', 'checkout', 'done'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    $('awning').classList.toggle('inner', name !== 'menu'); // only the home page gets the full awning
     $('nav').hidden = name === 'checkout' || name === 'done'; // nothing to wander off to mid-order
     $('nav').textContent = name === 'about' ? 'Menu' : 'About';
     $('nav').href = name === 'about' ? './' : '#about';
@@ -206,7 +207,7 @@
   var SLIM = 58, waiting = false;
   function header() {
     waiting = false;
-    var full = $('awning').offsetHeight, travel = full - SLIM, k = Math.max(0, Math.min(1, scrollY / travel)), logo = $('home');
+    var full = $('awning').offsetHeight, travel = full - SLIM, k = $('awning').classList.contains('inner') ? 1 : Math.max(0, Math.min(1, scrollY / travel)), logo = $('home');
     var small = 50 / logo.offsetHeight, rest = travel + 4 - logo.offsetTop;
     logo.style.transform = 'translateY(' + rest * k + 'px) scale(' + (1 + (small - 1) * k) + ')';
     $('awning').classList.toggle('slim', k === 1);
