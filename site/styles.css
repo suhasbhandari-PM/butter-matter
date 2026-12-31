@@ -119,9 +119,9 @@ form>.hint:first-child{margin-bottom:6px}
 .req{color:#a32d1c;font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dates{scrollbar-width:none;display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:3px 20px 6px;position:relative}
-/* Touch screens: no scroll bars at all, people just swipe. The second rule is for older iPhones. */
-@media(pointer:coarse){html{scrollbar-width:none}html::-webkit-scrollbar,.dates::-webkit-scrollbar{display:none}}
-@media(hover:hover) and (pointer:fine){.dates{scrollbar-width:thin;scrollbar-color:transparent transparent}.dates:hover{scrollbar-color:#d9c6b9 transparent}} /* with a mouse, the bar shows only while pointing at the dates */
+.dates::-webkit-scrollbar{display:none;width:0;height:0} /* never a scroll bar here, on any device: swipe, or see them all on a wide screen */
+@media(min-width:700px){.dates{flex-wrap:wrap;overflow:visible}}
+@media(pointer:coarse){html{scrollbar-width:none}html::-webkit-scrollbar{display:none}}
 .dates label{flex:none;position:relative}
 .dates input{position:absolute;opacity:0;inset:0;height:100%;min-height:0}
 .dates span{display:grid;place-content:center;justify-items:center;min-width:60px;min-height:48px;padding:4px 8px;border-radius:14px;border:1.5px solid #a98d7e;background:#fffdfb;font-size:13px;line-height:1.25;white-space:nowrap}
