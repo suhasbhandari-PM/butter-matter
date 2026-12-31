@@ -471,7 +471,8 @@
   /* ---------- start ---------- */
   function hello() { fx.hop([].slice.call($('hero').children)); }
   function whenOpen(fn) { if (document.documentElement.className === 'splashing') addEventListener('bm-open', fn, { once: true }); else fn(); }
-  function ticksLater() { setTimeout(function () { ticks(); whenOpen(function () { fx.arrive([].slice.call(document.querySelectorAll('.item'))); }); }, 0); }
+  function ticksLater() { setTimeout(function () { ticks(); whenOpen(function () { fx.arrive(cards()); }); }, 0); }
+  function cards() { return [].slice.call(document.querySelectorAll('.item')); }
   whenOpen(hello);
   function use(r) {
     if (!r || !r.ok) throw new Error('menu unavailable');
@@ -501,5 +502,6 @@
     ticksLater();
     if (state === 'checkout' && lines().length) { render(); view('checkout'); }
     else { if (state === 'checkout') history.replaceState({ view: 'menu' }, ''); render(); }
+    fx.hide(cards());
   }).catch(sorry);
 })();
