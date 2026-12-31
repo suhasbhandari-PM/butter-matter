@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--cream:#fdf6f0;--brown:#6b4a3a;--butter:#ffedb5;--blue:#d6e8f4;--line:#e6d8cc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--brown);font:16px/1.45 system-ui,sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:2;background:var(--butter);padding:12px 16px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:19px;margin:0}
+nav{display:flex;gap:4px;margin-top:8px}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0}
+nav button[aria-selected=true]{border-color:var(--brown);font-weight:700}
+main{max-width:640px;margin:auto;padding:16px}
+h2{font-size:16px;margin:24px 0 8px}
+h2:first-child{margin-top:0}
+button,.btn,select,input{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:1.5px solid var(--brown);background:#fff;padding:9px 14px}
+button,.btn{cursor:pointer;font-weight:600;text-align:center;text-decoration:none;display:block}
+.primary{background:var(--brown);color:#fff}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #3f86ad;outline-offset:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.card p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-line}
+.muted{font-size:14px;opacity:.85}
+.acts{display:grid;gap:8px;margin-top:12px}
+.fee{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.fee label{font-size:14px}.fee input{width:100%}
+details{margin-top:10px;font-size:15px}summary{cursor:pointer;padding:8px 0}
+details select{width:100%}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;background:var(--brown);color:#fff;padding:14px;border-radius:12px;z-index:3}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Butter Matter studio</h1><button id="refresh">Refresh</button></div>
+  <nav role="tablist">
+    <button role="tab" data-tab="orders">Orders</button>
+    <button role="tab" data-tab="bake">Bake list</button>
+    <button role="tab" data-tab="menu">Menu</button>
+  </nav>
+</header>
+<main id="main"><p>Loading…</p></main>
+<div id="msg" role="status" hidden></div>
+<script>
+var state = null, tab = 'orders', busy = false, timer;
+var main = document.getElementById('main'), msg = document.getElementById('msg');
+
+/* Customer text always goes in through textContent, never as HTML. */
+function el(tag, props, kids) {
+  var n = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (k === 'text') n.textContent = props[k];
+    else if (k === 'on') n.onclick = props[k];
+    else n.setAttribute(k, props[k]);
+  });
+  (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+  return n;
+}
+function rs(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+function nice(d) {
+  var p = d.split('-').map(Number);
+  if (p.length < 3 || !p[0]) return d;
+  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function say(t) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); timer = setTimeout(function () { msg.hidden = true; }, 4000); }
+
+function call(name, args, done) {
+  if (busy) return;
+  busy = true; document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  var end = function () { busy = false; document.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); };
+  var run = google.script.run
+    .withSuccessHandler(function (r) { end(); if (r && r.state) { state = r.state; draw(); } if (done) done(r); })
+    .withFailureHandler(function (e) { end(); say(e.message || 'That did not save. Please try again.'); });
+  run[name].apply(run, args);
+}
+function load() { call('getState', [], function (s) { state = s; draw(); }); }
+
+function move(o, status, fee, force) {
+  call('setStatus', [o.id, status, fee === undefined ? null : fee, !!force], function (r) {
+    if (r.warning) { if (confirm(r.warning)) move(o, status, fee, true); }
+    else say(o.id + ': ' + status);
+  });
+}
+function wa(o, text) { return 'https://wa.me/91' + o.phone + '?text=' + encodeURIComponent(text); }
+function link(label, href, cls, on) {
+  var a = el('a', { href: href, target: '_blank', rel: 'noopener', 'class': 'btn ' + (cls || ''), text: label });
+  if (on) a.addEventListener('click', on);
+  return a;
+}
+function lineText(o) { return o.items.split(', ').join('\n'); }
+function reminderText(o) {
+  return 'Hi ' + o.name + ', this is Butter Matter. We got your order on our website:\n\n*' + o.id + '*\n' + lineText(o) +
+    '\nItems total: ' + rs(o.itemsTotal) + '\nDelivery date: ' + nice(o.date) +
+    '\n\nReply YES to confirm it is yours. If you did not place this order, please ignore this message.';
+}
+function payText(o) {
+  var by = new Date(Date.now() + state.settings.payBy * 3600000)
+    .toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  return 'Hi ' + o.name + ', your order is confirmed!\n\n*' + o.id + '*\n' + lineText(o) + '\n\nItems: ' + rs(o.itemsTotal) +
+    '\nDelivery: ' + rs(o.finalFee) + '\n*Total to pay: ' + rs(o.finalTotal) + '*\nDelivery date: ' + nice(o.date) +
+    '\n\nUPI ID: ' + state.settings.upi + (state.settings.upiName ? '\nName: ' + state.settings.upiName : '') +
+    '\nPlease add ' + o.id + ' as the payment note and pay by ' + by + '. We start baking once payment arrives.';
+}
+
+function card(o) {
+  var acts = el('div', { 'class': 'acts' });
+  function act(label, fn, primary) { acts.appendChild(el('button', { 'class': primary ? 'primary' : '', text: label, on: fn })); }
+
+  if (o.status === 'Awaiting WhatsApp') {
+    act('Message received', function () { move(o, 'Message received'); }, true);
+    acts.appendChild(o.reminded
+      ? el('p', { 'class': 'muted', text: 'Reminder opened ' + o.reminded })
+      : link('Send reminder', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
+  }
+  if (o.status === 'Message received') {
+    var input = el('input', { type: 'number', inputmode: 'numeric', min: '0', id: 'fee-' + o.id, value: o.approxFee === null ? '' : o.approxFee });
+    var total = el('div', {});
+    var show = function () { total.textContent = input.value === '' ? 'Enter a fee' : 'Total ' + rs(o.itemsTotal + Number(input.value)); };
+    input.oninput = show; show();
+    acts.appendChild(el('div', { 'class': 'fee' }, [el('div', {}, [el('label', { 'for': 'fee-' + o.id, text: 'Final delivery fee' }), input]), total]));
+    act('Confirm order', function () { if (input.value === '') return say('Enter the final delivery fee'); move(o, 'Confirmed', Number(input.value)); }, true);
+  }
+  if (o.status === 'Confirmed') {
+    if (state.settings.upi) {
+      acts.appendChild(link('Send payment details', wa(o, payText(o)), 'primary'));
+      acts.appendChild(link('Send UPI ID on its own (easy to copy)', wa(o, state.settings.upi)));
+    } else acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the sheet to send payment details.' }));
+    act('Mark paid', function () { if (confirm('Have you seen ' + rs(o.finalTotal) + ' arrive in your bank or UPI app? A screenshot is not enough.')) move(o, 'Paid'); });
+  }
+  if (o.status === 'Paid') act('Mark dispatched', function () { move(o, 'Dispatched'); }, true);
+  if (o.status === 'Dispatched') act('Mark delivered', function () { move(o, 'Delivered'); }, true);
+
+  var pick = el('select', { 'aria-label': 'Change status of ' + o.id });
+  ['Awaiting WhatsApp', 'Message received', 'Confirmed', 'Paid', 'Dispatched', 'Delivered', 'Cancelled'].forEach(function (s) {
+    var op = el('option', { value: s, text: s }); if (s === o.status) op.selected = true; pick.appendChild(op);
+  });
+  pick.onchange = function () {
+    var s = pick.value; pick.value = o.status;
+    if (confirm('Change ' + o.id + ' to ' + s + '?')) move(o, s, o.finalFee === null ? o.approxFee : o.finalFee);
+  };
+
+  var money = o.finalTotal !== null ? rs(o.finalTotal) + ' final'
+    : o.approxFee !== null ? rs(o.itemsTotal + o.approxFee) + ' est.' : rs(o.itemsTotal) + ' + delivery';
+  return el('div', { 'class': 'card' }, [
+    el('div', { 'class': 'row' }, [el('strong', { text: o.id }), el('strong', { text: money })]),
+    el('p', { text: nice(o.date) + ' · ' + o.name + ' · ' + o.phone }),
+    el('p', { text: lineText(o) }),
+    o.notes ? el('p', { text: 'Note: ' + o.notes }) : null,
+    acts,
+    el('details', {}, [
+      el('summary', { text: 'Address and more' }),
+      el('p', { text: o.address + '\n' + o.pincode }),
+      el('p', { 'class': 'muted', text: 'Items ' + rs(o.itemsTotal) + ' · ordered ' + o.created }),
+      link('Open WhatsApp chat', 'https://wa.me/91' + o.phone),
+      el('p', { text: 'Change or cancel' }), pick
+    ])
+  ]);
+}
+
+function draw() {
+  document.querySelectorAll('[data-tab]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab); });
+  main.textContent = '';
+  if (!state) return;
+  var add = function (n) { main.appendChild(n); };
+
+  if (tab === 'orders') {
+    var closed = ['Delivered', 'Cancelled'], open = 0;
+    ['Message received', 'Awaiting WhatsApp', 'Confirmed', 'Paid', 'Dispatched'].forEach(function (s) {
+      var list = state.orders.filter(function (o) { return o.status === s; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      if (!list.length) return;
+      open += list.length;
+      add(el('h2', { text: ({ Confirmed: 'Confirmed, waiting for payment', Paid: 'Paid, ready to bake' }[s] || s) + ' (' + list.length + ')' }));
+      list.forEach(function (o) { add(card(o)); });
+    });
+    if (!open) add(el('p', { text: 'No open orders. New ones appear here when you tap Refresh.' }));
+    var done = state.orders.filter(function (o) { return closed.indexOf(o.status) >= 0; }).slice(0, 20);
+    if (done.length) add(el('details', {}, [el('summary', { text: 'Recently finished' })].concat(done.map(card))));
+  }
+
+  if (tab === 'bake') {
+    var days = {};
+    state.orders.filter(function (o) { return o.status === 'Paid'; }).forEach(function (o) {
+      var d = days[o.date] = days[o.date] || {};
+      if (o.lines.length) o.lines.forEach(function (l) { d[l.name] = (d[l.name] || 0) + l.qty; });
+      else d[o.items] = (d[o.items] || 0) + 1;
+    });
+    var keys = Object.keys(days).sort();
+    if (!keys.length) add(el('p', { text: 'Nothing to bake yet. Paid orders appear here.' }));
+    keys.forEach(function (k) {
+      add(el('h2', { text: nice(k) + (k < state.today ? ' (past)' : '') }));
+      add(el('div', { 'class': 'card' }, Object.keys(days[k]).map(function (n) {
+        return el('div', { 'class': 'row' }, [el('span', { text: n }), el('strong', { text: '× ' + days[k][n] })]);
+      })));
+    });
+  }
+
+  if (tab === 'menu') {
+    add(el('p', { 'class': 'muted', text: 'Changes show the next time someone opens the website. Edit names, prices and photos in the Google Sheet.' }));
+    state.menu.forEach(function (m) {
+      var s = el('select', { 'aria-label': 'Availability of ' + m.name });
+      ['Available', 'Sold out', 'Hidden'].forEach(function (v) { var op = el('option', { value: v, text: v }); if (v === m.status) op.selected = true; s.appendChild(op); });
+      s.onchange = function () { var v = s.value; s.value = m.status; call('setMenuStatus', [m.id, v], function () { say(m.name + ': ' + v); }); };
+      add(el('div', { 'class': 'card row' }, [el('div', {}, [el('strong', { text: m.name }), el('div', { text: rs(m.price) })]), s]));
+    });
+  }
+}
+document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; draw(); }; });
+document.getElementById('refresh').onclick = load;
+load();
+</script>
+</body>
+</html>

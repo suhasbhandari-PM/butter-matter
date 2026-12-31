@@ -1,0 +1,68 @@
+// node tests/run.js
+const assert = require('assert'), { create } = require('./fake-google');
+let n = 0;
+const test = (name, fn) => { fn(fresh()); n++; console.log('ok  ' + name); };
+function fresh() {
+  const w = create();
+  w.sheets['Delivery areas'].d.push(['560001', 'Test area', 80, 'Yes'], [560002, 'Far away', 0, 'No']);
+  w.set('Settings', 'Alert email', 'Value', 'owner@example.com');
+  w.date = w.get().dates[0].date;
+  w.order = (o = {}) => ({ id: 'BM-0101-AAAA', items: [{ id: 'classic', qty: 2 }], date: w.date, name: 'Test Person', phone: '9000000001', address: '12 Example Street', pincode: '560001', notes: '', itemsTotal: 200, fee: 80, ...o });
+  return w;
+}
+const rejected = (r, re) => { assert.equal(r.code, 'rejected'); if (re) assert.match(r.message, re); };
+
+test('normal order is saved as Awaiting WhatsApp and emailed', w => {
+  const r = w.post(w.order()); assert.deepEqual([r.ok, r.itemsTotal, r.fee], [true, 200, 80]);
+  const o = w.table('Orders')[0]; assert.equal(o.Status, 'Awaiting WhatsApp'); assert.equal(o.Items, '2 x SAMPLE Brown Butter Classic'); assert.equal(o.Phone, '9000000001'); assert.equal(w.mail.length, 1);
+});
+test('double tap keeps one row; the same ID from someone else is refused', w => {
+  w.post(w.order()); assert.equal(w.post(w.order()).ok, true); assert.equal(w.table('Orders').length, 1);
+  assert.equal(w.post(w.order({ phone: '9000000002' })).code, 'id_taken');
+});
+test('changed or tampered price or fee is not saved', w => {
+  assert.equal(w.post(w.order({ itemsTotal: 2 })).code, 'changed');
+  w.set('Menu', 'classic', 'Price', 150); const r = w.post(w.order()); assert.deepEqual([r.code, r.itemsTotal], ['changed', 300]);
+  assert.equal(w.post(w.order({ itemsTotal: 300, fee: 0 })).code, 'changed'); assert.equal(w.table('Orders').length, 0);
+});
+test('sold out, hidden and unknown items', w => {
+  rejected(w.post(w.order({ items: [{ id: 'seasonal', qty: 1 }] })), /no longer available/);
+  w.studio.setMenuStatus('classic', 'Hidden'); rejected(w.post(w.order())); assert(!w.get().menu.some(m => m.id === 'classic'));
+  rejected(w.post(w.order({ items: [{ id: 'constructor', qty: 1 }] })));
+});
+test('bad quantities', w => { for (const qty of [0, -1, 1.5, 21, 'x']) rejected(w.post(w.order({ items: [{ id: 'classic', qty }] }))); });
+test('item date window, typed as a date cell', w => {
+  w.set('Menu', 'classic', 'Available from', new Date(w.get().dates[3].date + 'T00:00:00+05:30'));
+  rejected(w.post(w.order()), /not available on that date/); assert.equal(w.post(w.order({ date: w.get().dates[3].date })).ok, true);
+});
+test('closed weekday, closed date and past date', w => {
+  assert(w.get().dates.every(d => new Date(d.date).getUTCDay() !== 1));
+  w.sheets['Closed dates'].d.push([w.date, '']); rejected(w.post(w.order()), /no longer open/); rejected(w.post(w.order({ date: '2020-01-01' })));
+});
+test('only confirmed orders fill a day; studio warns past the limit', w => {
+  w.set('Settings', 'Max orders per day', 'Value', 1);
+  w.post(w.order()); w.post(w.order({ id: 'BM-0101-BBBB' })); assert.equal(w.get().dates[0].full, false);
+  w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 80); assert.equal(w.get().dates[0].full, true); rejected(w.post(w.order({ id: 'BM-0101-CCCC' })), /filled up/);
+  assert.match(w.studio.setStatus('BM-0101-BBBB', 'Confirmed', 80).warning, /limit 1/); assert(w.studio.setStatus('BM-0101-BBBB', 'Confirmed', 80, true).state);
+});
+test('unlisted pincode has no fee; inactive pincode is declined', w => {
+  assert.equal(w.post(w.order({ pincode: '560099', fee: null })).fee, null); rejected(w.post(w.order({ id: 'BM-0101-BBBB', pincode: '560002', fee: 0 })), /do not deliver/);
+});
+test('formula-like text stays text', w => { w.post(w.order({ notes: '=IMPORTXML("x")', name: '=1+1' })); const o = w.table('Orders')[0]; assert.equal(o.Notes, '=IMPORTXML("x")'); assert.equal(o.Name, '=1+1'); });
+test('bots, junk and email failure', w => {
+  assert.equal(w.post(w.order({ website: 'x' })).ok, false); const e = console.error; console.error = () => {}; assert.equal(w.post('{').code, 'error');
+  w.g.mailFails = true; assert.equal(w.post(w.order()).ok, true); console.error = e;
+});
+test('hourly brake', w => { for (let i = 0; i < 40; i++) assert(w.post(w.order({ id: 'BM-0101-A' + String(i).padStart(3, '0') })).ok); assert.equal(w.post(w.order({ id: 'BM-0101-ZZZZ' })).code, 'error'); });
+test('studio flow with a final fee different from the estimate', w => {
+  w.post(w.order()); const id = 'BM-0101-AAAA'; assert.throws(() => w.studio.setStatus(id, 'Paid'), /Confirm the order/); assert.throws(() => w.studio.setStatus(id, 'Confirmed', ''), /final delivery fee/);
+  w.studio.markReminded(id); w.studio.setStatus(id, 'Message received'); w.studio.setStatus(id, 'Confirmed', 110);
+  for (const s of ['Paid', 'Dispatched', 'Delivered']) w.studio.setStatus(id, s);
+  const o = w.studio.getState().orders[0]; assert.deepEqual([o.status, o.finalFee, o.finalTotal, o.lines[0].qty], ['Delivered', 110, 310, 2]);
+});
+test('public script reveals no orders, UPI or email', w => {
+  w.set('Settings', 'UPI ID', 'Value', 'secret@upi'); w.post(w.order());
+  const s = JSON.stringify(w.get()); assert(!/secret@upi|owner@example|Test Person|9000000001|BM-0101/.test(s)); assert.equal(w.pub.setStatus, undefined);
+});
+test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
+console.log('\n' + n + ' passed');
