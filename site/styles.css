@@ -138,6 +138,8 @@ legend.ok::after,form>label.ok::after{content:'✓';display:inline-grid;place-it
 @keyframes cheer{from{transform:translateY(8px) scale(.96)}}
 .pack{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(16px,calc(50vw - 300px)) calc(10px + env(safe-area-inset-bottom));background:var(--butter);border-top:3px solid var(--logo-brown);transition:transform .2s}
 .pack.away{transform:translateY(110%)}
+/* Some phones leave a see-through strip above the keyboard: carry the bar's colour down behind it. */
+.pack.typing::after{content:"";position:absolute;inset:100% 0 auto;height:50vh;background:var(--butter);pointer-events:none}
 .pack.typing{padding-top:5px;padding-bottom:5px}.pack.typing #box{width:46px}.pack.typing .sum-up span{display:none}.pack.typing .sum-up strong{font-size:18px}.pack.typing .primary{min-height:44px;padding-top:4px;padding-bottom:4px}
 #box{flex:none;width:68px;overflow:visible;transform-origin:50% 92%}
 /* The CSS below is only the before and after of each step, and undoing one. The entrances are in fx.js. */

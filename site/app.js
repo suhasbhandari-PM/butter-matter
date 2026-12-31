@@ -403,9 +403,16 @@
     var over = el.getBoundingClientRect().bottom + 14 - bar.getBoundingClientRect().top;
     if (over > 0) scrollBy(0, over);
   }
-  if (window.visualViewport) { visualViewport.addEventListener('resize', keyboard); visualViewport.addEventListener('scroll', keyboard); }
-  else addEventListener('resize', keyboard);
-  form.addEventListener('focusin', function () { setTimeout(uncover, 350); }); // after the browser's own scrolling
+  // Phones report the keyboard early, late or in steps, so look again once it has settled.
+  var checks = [];
+  function settleKeyboard() {
+    keyboard();
+    checks.forEach(clearTimeout);
+    checks = [120, 350, 700].map(function (ms) { return setTimeout(keyboard, ms); });
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', settleKeyboard); visualViewport.addEventListener('scroll', keyboard); }
+  addEventListener('resize', settleKeyboard);
+  form.addEventListener('focusin', function () { settleKeyboard(); setTimeout(uncover, 350); }); // after the browser's own scrolling
   form.addEventListener('focusout', function () { setTimeout(keyboard, 50); });
   // Tapping the bar while typing shouldn't close the keyboard: it may be about to move to the next field.
   $('pack').addEventListener('mousedown', function (e) { if (this.classList.contains('typing')) e.preventDefault(); });
