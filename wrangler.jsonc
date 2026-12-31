@@ -1,0 +1,6 @@
+// Cloudflare: publish only the website folder. Cloudflare redeploys on every push to GitHub.
+{
+  "name": "butter-matter",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" }
+}
