@@ -1,10 +1,13 @@
 /**
  * Butter Matter Co: STUDIO script (private).
- * Create this from inside the Google Sheet: Extensions > Apps Script.
+ * Create this from inside the Google Sheet (Extensions > Apps Script), or as its own project with SHEET_ID filled in.
  *
  * 1. Run setup() once to create the tabs.
  * 2. Deploy as Web app > Execute as: Me > Who has access: Only myself
  */
+
+// Blank when this script was created from inside the Sheet. Otherwise the long code in the Sheet's address.
+var SHEET_ID = '';
 
 var TZ = 'Asia/Kolkata';
 var STATUSES = ['Awaiting WhatsApp', 'Message received', 'Confirmed', 'Paid', 'Dispatched', 'Delivered', 'Cancelled'];
@@ -19,7 +22,7 @@ function doGet() {
 
 /** Creates any missing tabs. Safe to run again: existing tabs are left alone. */
 function setup() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = book_();
   ss.setSpreadsheetTimeZone(TZ);
 
   tab_(ss, 'Menu', ['ID', 'Name', 'Description', 'Price', 'Image', 'Sort', 'Status', 'Available from', 'Available until', 'Group'], [
@@ -86,7 +89,7 @@ function tab_(ss, name, headers, rows, dropdowns) {
 /* ---------- called by the studio page ---------- */
 
 function getState() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = book_();
   var s = {};
   table_(ss, 'Settings').rows.forEach(function (r) { s[r['Setting']] = r['Value']; });
   return {
@@ -147,11 +150,13 @@ function setMenuStatus(id, status) {
 
 /* ---------- helpers (the trailing _ keeps them private) ---------- */
 
+function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
+
 function locked_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var out = fn(SpreadsheetApp.getActiveSpreadsheet());
+    var out = fn(book_());
     SpreadsheetApp.flush();
     return out;
   } finally {

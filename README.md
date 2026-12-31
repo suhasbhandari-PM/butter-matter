@@ -38,7 +38,10 @@ Don't swap the two access settings. The studio page must be **Only myself**.
 2. In Cloudflare, create a Pages project by direct upload and upload the `site` folder.
 3. Attach your domain. In `site/index.html`, change `images/og.png` to the full address, such as `https://yourdomain/images/og.png`, so shared links show the logo. Upload again.
 
-If you edit a script later, use **Deploy > Manage deployments > Edit > New version**, which keeps the same link.
+### Sending script changes with clasp
+`node apps-script/push.js` sends both scripts to Google. It needs `apps-script/private.json` (the format is at the top of `push.js`; git ignores it) and one sign-in: `npx @google/clasp@3.4.1 login`.
+
+A push only updates the code. To make it live, use **Deploy > Manage deployments > Edit > New version** in each project, which keeps the same link.
 
 ## Daily use (all on your phone)
 1. New order: it appears on the studio page as **Awaiting WhatsApp**.
