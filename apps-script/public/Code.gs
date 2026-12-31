@@ -13,6 +13,7 @@ var TZ = 'Asia/Kolkata';
 var ACTIVE = ['Confirmed', 'Paid', 'Dispatched', 'Delivered']; // these use up daily capacity
 var MAX_QTY = 20;
 var MAX_ORDERS_PER_HOUR = 40; // brake on spam
+var MAX_LOOKUPS_PER_HOUR = 60; // Google's free location lookups are limited per day
 
 function doGet() {
   try {
@@ -38,6 +39,7 @@ function doPost(e) {
   try {
     var input = JSON.parse(e.postData.contents);
     if (input.website) return json_({ ok: false, code: 'rejected', message: 'Sorry, that did not go through.' });
+    if (input.action === 'locate') return json_(locate_(input));
     lock.waitLock(10000);
     var ss = SpreadsheetApp.openById(SHEET_ID);
     result = placeOrder_(ss, input);
@@ -48,16 +50,48 @@ function doPost(e) {
     console.error(err);
     result = { ok: false, code: 'error' };
   } finally {
-    lock.releaseLock();
+    if (lock.hasLock()) lock.releaseLock();
   }
   if (saved) alertOwner_(saved);
   return json_(result);
 }
 
+/** A map position inside India, or null. */
+function point_(input) {
+  var lat = input.lat, lng = input.lng;
+  return typeof lat === 'number' && typeof lng === 'number' && lat > 6 && lat < 38 && lng > 68 && lng < 98 ? { lat: lat, lng: lng } : null;
+}
+
+/** Turns a position into an area name and pincode, using the Maps service built into Apps Script. Nothing is stored. */
+function locate_(input) {
+  var p = point_(input);
+  if (!p || !allow_('lookups-this-hour', MAX_LOOKUPS_PER_HOUR)) return { ok: false, code: 'error' };
+  var found = { pincode: '', small: '', city: '' };
+  (Maps.newGeocoder().reverseGeocode(p.lat, p.lng).results || []).slice(0, 5).forEach(function (r) {
+    r.address_components.forEach(function (c) {
+      var is = function (t) { return c.types.indexOf(t) >= 0; };
+      if (is('postal_code') && /^[1-9]\d{5}$/.test(c.long_name)) found.pincode = found.pincode || c.long_name;
+      if (is('sublocality') || is('neighborhood')) found.small = found.small || c.long_name;
+      if (is('locality')) found.city = found.city || c.long_name;
+    });
+  });
+  return { ok: true, pincode: found.pincode, area: [found.small, found.city].filter(String).join(', ') };
+}
+
+/** Counts uses in the current hour and says whether another is allowed. */
+function allow_(key, max) {
+  var cache = CacheService.getScriptCache();
+  var count = Number(cache.get(key) || 0);
+  if (count >= max) return false;
+  cache.put(key, String(count + 1), 3600);
+  return true;
+}
+
 function placeOrder_(ss, input) {
   var id = String(input.id || '');
   var name = clean_(input.name, 80);
-  var phone = String(input.phone || '').replace(/\D/g, '').slice(-10);
+  var phone = String(input.phone || '').replace(/\D/g, '').replace(/^(?:91(?=\d{10}$)|0+)/, '');
+  var spot = point_(input);
   var address = clean_(input.address, 400);
   var pincode = String(input.pincode || '').replace(/\D/g, '');
   var notes = clean_(input.notes, 400);
@@ -79,7 +113,7 @@ function placeOrder_(ss, input) {
   }
 
   if (name.length < 2) return reject_('Please enter your name.');
-  if (!/^[6-9]\d{9}$/.test(phone)) return reject_('Please enter a 10-digit mobile number.');
+  if (!/^[6-9]\d{9}$/.test(phone) || /^(\d)\1{9}$/.test(phone)) return reject_('Please enter a 10-digit mobile number.');
   if (address.length < 10) return reject_('Please enter your full address.');
   if (!/^[1-9]\d{5}$/.test(pincode)) return reject_('Please enter a 6-digit pincode.');
 
@@ -116,10 +150,7 @@ function placeOrder_(ss, input) {
     return { ok: false, code: 'changed', itemsTotal: itemsTotal, fee: fee, menu: readMenu_(ss), areas: readAreas_(ss) };
   }
 
-  var cache = CacheService.getScriptCache();
-  var count = Number(cache.get('orders-this-hour') || 0);
-  if (count >= MAX_ORDERS_PER_HOUR) return { ok: false, code: 'error' };
-  cache.put('orders-this-hour', String(count + 1), 3600);
+  if (!allow_('orders-this-hour', MAX_ORDERS_PER_HOUR)) return { ok: false, code: 'error' };
 
   var now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   var order = {
@@ -130,6 +161,7 @@ function placeOrder_(ss, input) {
     'Phone': text_(phone),
     'Address': text_(address),
     'Pincode': text_(pincode),
+    'Map pin': spot ? 'https://maps.google.com/?q=' + spot.lat + ',' + spot.lng : '',
     'Notes': text_(notes),
     'Delivery date': text_(date),
     'Items': text_(lines.map(function (l) { return l.qty + ' x ' + l.name; }).join(', ')),

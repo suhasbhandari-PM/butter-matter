@@ -44,7 +44,7 @@ If you edit a script later, use **Deploy > Manage deployments > Edit > New versi
 1. New order: it appears on the studio page as **Awaiting WhatsApp**.
 2. Check that the order ID, phone number and total in their message match, then tap **Message received**. The message can be edited by the customer; the studio page cannot.
 3. No message? Tap **Send reminder** once. No reply means cancel, under **Address and more**.
-4. Check the courier price, enter the final fee, tap **Confirm order**, then **Send payment details**.
+4. If they shared a location, **Open map pin** is under **Address and more**, ready to give the courier. Check the courier price, enter the final fee, tap **Confirm order**, then **Send payment details**.
 5. See the money in your bank or UPI app, then tap **Mark paid**. Screenshots can be faked.
 6. **Bake list** shows what to make for each date.
 
@@ -58,6 +58,7 @@ If an order arrives saying "Please verify the total", it may not have been saved
 - [ ] SAMPLE rows replaced, UPI ID and alert email filled in
 - [ ] Studio link does not open in a private browser window
 - [ ] Full order on a real iPhone and Android phone, including from Instagram, with a Rs 1 payment
+- [ ] "Use my current location" tried on both phones: allow it, refuse it, and check the pincode it fills in
 - [ ] FSSAI registration and Cloudflare's current free-plan terms checked
 - [ ] Cancellation and refund wording decided
 

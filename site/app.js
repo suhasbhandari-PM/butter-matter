@@ -31,7 +31,21 @@
   function lines() { return data.menu.filter(function (m) { return cart[m.id]; }).map(function (m) { return { m: m, qty: cart[m.id] }; }); }
   function itemsTotal() { return lines().reduce(function (s, l) { return s + l.m.price * l.qty; }, 0); }
   function field(n) { return form.elements[n].value.trim(); }
-  function phone() { return field('phone').replace(/\D/g, '').slice(-10); }
+  /* +91 is already shown, so keep just the 10 digits, however the number was typed, pasted or autofilled. */
+  function tenDigits(v) {
+    var d = v.replace(/\D/g, '');
+    if (/^\s*\+\s*91/.test(v) || (d.length === 12 && d.slice(0, 2) === '91')) d = d.slice(2);
+    return d.replace(/^0+/, '').slice(0, 10);
+  }
+  function phone() { return tenDigits(field('phone')); }
+  /* While typing, only say what is already certainly wrong. When finished, say what is missing. */
+  function phoneProblem(finished) {
+    var p = phone(), left = 10 - p.length;
+    if (p && !/^[6-9]/.test(p)) return 'Indian mobile numbers start with 6, 7, 8 or 9.';
+    if (/^(\d)\1{9}$/.test(p)) return 'That number doesn\'t look right. Please check it.';
+    if (!finished || !left) return '';
+    return p ? left + (left === 1 ? ' more digit needed.' : ' more digits needed.') : 'Enter your 10-digit WhatsApp number.';
+  }
   function area() { var p = field('pincode'); return data.areas.filter(function (a) { return a.pin === p; })[0]; }
   function chosenDate() { var r = form.querySelector('[name=date]:checked'); return r ? r.value : ''; }
   function fits(m, d) { return (!m.from || d >= m.from) && (!m.to || d <= m.to); }
@@ -241,10 +255,60 @@
   form.addEventListener('input', function (e) {
     var n = e.target.name;
     if ($('err-' + n)) fail(n, '');
-    if (n === 'pincode') { renderTotals(); if (area() && area().active) fx.pop($('totals'), 1.03); }
+    if (n === 'phone') {
+      var tidy = tenDigits(e.target.value);
+      if (tidy !== e.target.value) e.target.value = tidy;
+      fail('phone', phoneProblem(false));
+    }
+    if (n === 'pincode') {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+      showPin(); renderTotals(); if (area() && area().active) fx.pop($('totals'), 1.03); }
     if (n === 'date') { fx.buzz(); fx.pop(e.target.nextSibling, 1.14); }
     ticks();
     saveForm();
+  });
+
+  form.elements.phone.addEventListener('blur', function () { if (phone()) fail('phone', phoneProblem(true)); });
+
+  /* ---------- current location (optional) ---------- */
+  var pin = store.get('bm-pin');
+  function say(text) { $('locate-msg').textContent = text; }
+  function showPin() {
+    $('pin').hidden = !pin; $('locate').hidden = !!pin;
+    if (!pin) return;
+    $('pin-text').textContent = 'Pinned' + (pin.area ? ' near ' + pin.area : ' on the map');
+    var typed = field('pincode');
+    say(pin.pincode && typed.length === 6 && typed !== pin.pincode
+      ? 'Your pin is in ' + pin.pincode + ', not ' + typed + '. Remove it if this order is going somewhere else.'
+      : 'Now add your flat or house number below' + (pin.pincode ? '.' : ', and your pincode.'));
+  }
+  function setPin(p) { pin = p; store.set('bm-pin', p); }
+  function resting(text) { $('locate').disabled = false; $('locate').lastChild.textContent = 'Use my current location'; if (text) say(text); }
+
+  $('unpin').addEventListener('click', function () {
+    setPin(null); showPin(); say('Location removed.'); $('locate').focus();
+  });
+  $('locate').addEventListener('click', function () {
+    if (!navigator.geolocation) return say("This browser can't share your location. Please type your address below.");
+    $('locate').disabled = true; $('locate').lastChild.textContent = 'Finding you…'; say('Your phone may ask for permission.');
+    navigator.geolocation.getCurrentPosition(function (g) {
+      if (g.coords.accuracy > 500) return resting("We couldn't get an exact spot. Turn on precise location and try again, or type your address below.");
+      var p = { lat: +g.coords.latitude.toFixed(6), lng: +g.coords.longitude.toFixed(6), area: '', pincode: '' };
+      function place() {
+        resting(); setPin(p);
+        if (p.pincode) { form.elements.pincode.value = p.pincode; fail('pincode', ''); renderTotals(); }
+        showPin(); ticks(); saveForm(); fx.buzz(12); fx.pop($('pin'), 1.04); fx.burstFrom($('pin'), 12);
+      }
+      // Looking up the pincode is a bonus: the pin is kept even if it fails.
+      send(cfg.api, { action: 'locate', lat: p.lat, lng: p.lng }).then(function (r) {
+        if (r.ok) { p.area = r.area; p.pincode = r.pincode; }
+        place();
+      }, place);
+    }, function (err) {
+      resting(err.code === 1
+        ? 'Location is turned off for this site. You can type your address below instead.'
+        : "We couldn't find your location. Please try again, or type your address below.");
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   });
 
   function problems() {
@@ -252,8 +316,8 @@
     return {
       date: chosenDate() ? '' : 'Pick a delivery date.',
       name: field('name').length > 1 ? '' : 'Enter your name.',
-      phone: /^[6-9]\d{9}$/.test(phone()) ? '' : 'Enter a 10-digit mobile number.',
-      address: field('address').length > 9 ? '' : 'Enter your full address.',
+      phone: phoneProblem(true),
+      address: field('address').length > 9 ? '' : 'Enter your flat or house number, street and a landmark.',
       pincode: !/^[1-9]\d{5}$/.test(field('pincode')) ? 'Enter a 6-digit pincode.' : a && !a.active ? 'Sorry, we do not deliver to ' + a.pin + ' yet.' : ''
     };
   }
@@ -289,7 +353,7 @@
       (o.fee === null ? '\nDelivery: to be confirmed' : '\nDelivery (approx.): ' + rs(o.fee) + '\n*Estimated total: ' + rs(o.itemsTotal + o.fee) + '*') +
       '\n\nDelivery date: ' + nice(o.date) + '\nName: ' + o.name;
     // The sheet may not have this order, so the message carries everything.
-    if (unsaved) t += '\nPhone: ' + o.phone + '\nAddress: ' + o.address + ', ' + o.pincode + (o.notes ? '\nNotes: ' + o.notes : '') + '\n\n(Please verify the total: the website could not confirm it was saved.)';
+    if (unsaved) t += '\nPhone: +91 ' + o.phone + '\nAddress: ' + o.address + ', ' + o.pincode + (o.lat === null ? '' : '\nMap: https://maps.google.com/?q=' + o.lat + ',' + o.lng) + (o.notes ? '\nNotes: ' + o.notes : '') + '\n\n(Please verify the total: the website could not confirm it was saved.)';
     return t;
   }
 
@@ -304,6 +368,7 @@
   function finish(o, unsaved) {
     var link = waLink(message(o, unsaved));
     store.set('bm-done', { id: o.id, link: link });
+    setPin(null); showPin(); say('Optional. Helps the courier find you. Only used to deliver this order.'); // ask afresh for each order
     cart = {}; attempt = null; store.set('bm-cart', cart);
     history.replaceState({ view: 'done' }, '');
     showDone();
@@ -330,7 +395,8 @@
     var a = area(), o = {
       items: lines().map(function (l) { return { id: l.m.id, qty: l.qty }; }),
       date: chosenDate(), name: field('name'), phone: phone(), address: field('address'), pincode: field('pincode'),
-      notes: field('notes'), itemsTotal: itemsTotal(), fee: a ? a.fee : null, website: form.elements.website.value
+      notes: field('notes'), itemsTotal: itemsTotal(), fee: a ? a.fee : null, website: form.elements.website.value,
+      lat: pin ? pin.lat : null, lng: pin ? pin.lng : null
     };
     // Same details keep the same ID, so a retry can never become a second order.
     var key = JSON.stringify(o);
@@ -382,6 +448,7 @@
 
   var saved = store.get('bm-form') || {};
   ['name', 'phone', 'address', 'pincode', 'notes'].forEach(function (n) { if (saved[n]) form.elements[n].value = saved[n]; });
+  if (pin) showPin();
   var state = (history.state || {}).view;
   if (state === 'done') showDone();
   else if (location.hash === '#about') { state = 'about'; view('about'); }

@@ -95,6 +95,17 @@ fieldset{border:0;padding:0;margin:0;min-width:0}
 legend,form>label{display:block;font-weight:600;margin:20px 0 6px;padding:0}
 input,textarea{width:100%;border:1.5px solid #a98d7e;border-radius:14px;background:#fffdfb;padding:12px 14px;min-height:50px}
 textarea{resize:vertical;display:block}
+.phone{position:relative}
+.phone span{position:absolute;left:14px;top:0;height:100%;display:grid;place-items:center;padding-right:10px;border-right:1.5px solid #d9c6b9;font-weight:600;pointer-events:none}
+.phone input{padding-left:70px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.where{margin-top:24px}
+.locate{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border:0;border-radius:25px;background:var(--sky);font-weight:600;transition:transform .22s cubic-bezier(.3,1.7,.5,1)}
+.locate:active{transform:scale(.97)}
+.locate svg{width:24px;height:24px}
+.locate:disabled{cursor:wait}.locate:disabled svg{animation:bob .5s ease-in-out infinite alternate}
+.pin{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--sky);border-radius:16px;padding:6px 16px}
+.pin .plain{margin:0;flex:none}
+#locate-msg{margin-top:8px}
 [aria-invalid=true]{border-color:#a32d1c;border-width:2px}
 .error{color:#a32d1c;font-size:15px;font-weight:500}
 .error:not(:empty),#area-name:not(:empty){margin-top:6px}

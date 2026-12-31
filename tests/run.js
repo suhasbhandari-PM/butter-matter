@@ -64,6 +64,18 @@ test('public script reveals no orders, UPI or email', w => {
   w.set('Settings', 'UPI ID', 'Value', 'secret@upi'); w.post(w.order());
   const s = JSON.stringify(w.get()); assert(!/secret@upi|owner@example|Test Person|9000000001|BM-0101/.test(s)); assert.equal(w.pub.setStatus, undefined);
 });
+test('phone numbers: +91 and 0 prefixes are accepted, wrong ones are not', w => {
+  ['+91 90000 00001', '919000000001', '09000000001'].forEach((phone, i) => assert.equal(w.post(w.order({ id: 'BM-0101-AAA' + i, phone })).ok, true));
+  assert(w.table('Orders').every(o => o.Phone === '9000000001'));
+  for (const phone of ['5000000001', '900000000', '90000000012', '9999999999', '']) rejected(w.post(w.order({ id: 'BM-0101-BBBB', phone })), /10-digit/);
+});
+test('location: lookup, saved pin, and positions outside India ignored', w => {
+  assert.deepEqual(w.post({ action: 'locate', lat: 12.97, lng: 77.59 }), { ok: true, pincode: '560001', area: 'Test Nagar, Bengaluru' });
+  assert.equal(w.post({ action: 'locate', lat: 51.5, lng: 0 }).ok, false); assert.equal(w.table('Orders').length, 0);
+  w.post(w.order({ lat: 12.97, lng: 77.59 })); assert.equal(w.studio.getState().orders[0].map, 'https://maps.google.com/?q=12.97,77.59');
+  w.post(w.order({ id: 'BM-0101-BBBB', lat: '=1', lng: 77 })); assert.equal(w.table('Orders')[1]['Map pin'], '');
+});
+test('setup adds a missing column to an older sheet', w => { w.sheets.Orders.d[0].pop(); w.studio.setup(); assert(w.sheets.Orders.d[0].includes('Map pin')); });
 test('about page text comes from the sheet', w => { w.set('Settings', 'About name', 'Value', 'Asha'); assert.equal(w.get().about.name, 'Asha'); assert.match(w.get().about.story, /SAMPLE/); });
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

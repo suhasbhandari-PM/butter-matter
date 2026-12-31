@@ -49,11 +49,18 @@ function setup() {
   tab_(ss, 'Closed dates', ['Date', 'Reason'], []);
 
   tab_(ss, 'Orders', ['ID', 'Created', 'Status', 'Name', 'Phone', 'Address', 'Pincode', 'Notes', 'Delivery date', 'Items',
-    'Items total', 'Approx delivery', 'Final delivery', 'Final total', 'Reminder sent', 'Last updated', 'Items data'], [], { 'Status': STATUSES });
+    'Items total', 'Approx delivery', 'Final delivery', 'Final total', 'Reminder sent', 'Last updated', 'Items data', 'Map pin'], [], { 'Status': STATUSES });
 }
 
 function tab_(ss, name, headers, rows, dropdowns) {
-  if (ss.getSheetByName(name)) return;
+  var old = ss.getSheetByName(name);
+  if (old) { // keep everything, but add any column a newer version needs
+    var have = old.getRange(1, 1, 1, old.getLastColumn()).getValues()[0];
+    headers.filter(function (h) { return have.indexOf(h) < 0; }).forEach(function (h) {
+      old.getRange(1, old.getLastColumn() + 1, 1, 1).setValues([[h]]);
+    });
+    return;
+  }
   var sheet = ss.insertSheet(name);
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#ffedb5');
   sheet.setFrozenRows(1);
@@ -145,6 +152,7 @@ function order_(ss, r) {
   return {
     id: String(r['ID']), created: String(r['Created']), status: String(r['Status']), name: String(r['Name']),
     phone: String(r['Phone']).replace(/\D/g, '').slice(-10), address: String(r['Address']), pincode: String(r['Pincode']),
+    map: /^https:\/\/maps\.google\.com\/\?q=[\d.,-]+$/.test(r['Map pin']) ? r['Map pin'] : '',
     notes: String(r['Notes']), date: day_(ss, r['Delivery date']), items: String(r['Items']), lines: lines,
     itemsTotal: Number(r['Items total']), approxFee: r['Approx delivery'] === '' ? null : Number(r['Approx delivery']),
     finalFee: r['Final delivery'] === '' ? null : Number(r['Final delivery']),

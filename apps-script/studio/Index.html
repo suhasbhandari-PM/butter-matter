@@ -154,6 +154,7 @@ function card(o) {
     el('details', {}, [
       el('summary', { text: 'Address and more' }),
       el('p', { text: o.address + '\n' + o.pincode }),
+      o.map ? link('Open map pin', o.map) : null,
       el('p', { 'class': 'muted', text: 'Items ' + rs(o.itemsTotal) + ' · ordered ' + o.created }),
       link('Open WhatsApp chat', 'https://wa.me/91' + o.phone),
       el('p', { text: 'Change or cancel' }), pick

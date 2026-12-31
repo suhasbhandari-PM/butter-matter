@@ -31,7 +31,8 @@ function create() {
   const g = {
     console,
     SpreadsheetApp: { openById: () => ss, getActiveSpreadsheet: () => ss, flush() {}, newDataValidation: () => rule },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {}, hasLock: () => true }) },
+    Maps: { newGeocoder: () => ({ reverseGeocode: () => ({ results: [{ address_components: [{ long_name: 'Test Nagar', types: ['sublocality', 'political'] }, { long_name: 'Bengaluru', types: ['locality'] }, { long_name: '560001', types: ['postal_code'] }] }] }) }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; } }) },
     MailApp: { sendEmail: (...a) => { if (g.mailFails) throw new Error('quota'); mail.push(a); } },
     ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ t, setMimeType() { return this; } }) },
