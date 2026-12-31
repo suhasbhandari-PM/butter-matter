@@ -17,8 +17,10 @@ var MAX_ORDERS_PER_HOUR = 40; // brake on spam
 function doGet() {
   try {
     var ss = SpreadsheetApp.openById(SHEET_ID);
+    var s = settings_(ss);
     return json_({
       ok: true,
+      about: { name: String(s['About name'] || ''), story: String(s['About story'] || ''), photo: String(s['About photo'] || '') },
       menu: readMenu_(ss),
       dates: openDates_(ss),
       areas: readAreas_(ss)

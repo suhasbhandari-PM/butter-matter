@@ -2,6 +2,7 @@
 (function () {
   var cfg = window.BM_CONFIG || {};
   var $ = function (id) { return document.getElementById(id); };
+  var fx = window.BMfx;
   var MAX_QTY = 20, TIMEOUT = 15000;
   var data = null, busy = false, attempt = null;
   var store = {
@@ -56,19 +57,24 @@
   /* ---------- menu ---------- */
   function stepper(m) {
     var q = cart[m.id] || 0;
-    if (!q) return el('button', { 'class': 'add', type: 'button', text: 'Add', 'aria-label': 'Add ' + m.name, on: function () { setQty(m.id, 1); } });
+    if (!q) return el('button', { 'class': 'add', type: 'button', text: 'Add', 'aria-label': 'Add ' + m.name, on: function (e) { setQty(m.id, 1, e.currentTarget); } });
     return el('span', { 'class': 'step' }, [
-      el('button', { type: 'button', text: '−', 'aria-label': 'One less ' + m.name, on: function () { setQty(m.id, q - 1); } }),
-      el('output', { text: q }),
-      el('button', { type: 'button', text: '+', 'aria-label': 'One more ' + m.name, on: function () { setQty(m.id, q + 1); } })
+      el('button', { type: 'button', text: '−', 'aria-label': 'One less ' + m.name, on: function (e) { setQty(m.id, q - 1, e.currentTarget); } }),
+      el('output', { text: q, 'data-id': m.id }),
+      el('button', { type: 'button', text: '+', 'aria-label': 'One more ' + m.name, on: function (e) { setQty(m.id, q + 1, e.currentTarget); } })
     ]);
   }
-  function setQty(id, q) {
+  function setQty(id, q, from) {
+    var more = q > (cart[id] || 0) && q <= MAX_QTY, at = from.getBoundingClientRect(), onMenu = !$('view-menu').hidden;
     var label = document.activeElement && document.activeElement.getAttribute('aria-label');
     if (q < 1) delete cart[id]; else cart[id] = Math.min(q, MAX_QTY);
     store.set('bm-cart', cart);
-    render();
-    // Re-rendering replaces the buttons, so put keyboard focus back.
+    update();
+    fx.buzz(more ? 10 : 5);
+    if (more) fx.burst(at.left + at.width / 2, at.top + at.height / 2);
+    if (more && onMenu) fx.fly(pics[id], $('bar-pics'), function () { fx.pop($('to-checkout'), 1.04); });
+    [].forEach.call(document.querySelectorAll('output[data-id="' + id + '"]'), function (o) { fx.pop(o, 1.45); });
+    // Updating replaces the buttons, so put keyboard focus back.
     var name = item(id).name, view = $('view-menu').hidden ? $('view-checkout') : $('view-menu');
     if (label) [label, 'One more ' + name, 'Add ' + name].some(function (l) {
       return [].some.call(view.querySelectorAll('button'), function (b) { if (b.getAttribute('aria-label') === l) { b.focus({ preventScroll: true }); return true; } });
@@ -76,35 +82,56 @@
     if (!Object.keys(cart).length && !$('view-checkout').hidden) history.back();
   }
 
+  /* Draws the menu cards. Only needed when the menu itself changes. */
+  var pics = {}, slots = {};
   function render() {
+    pics = {}; slots = {};
     var ul = el('ul', { 'class': 'items' });
     data.menu.forEach(function (m, i) {
       var sold = m.status !== 'Available', pic;
       if (m.image) {
         pic = el('img', { 'class': 'pic', src: m.image, alt: '', loading: 'lazy' });
-        pic.onerror = function () { pic.replaceWith(cookie(i)); };
+        pic.onerror = function () { pics[m.id] = cookie(i); pic.replaceWith(pics[m.id]); };
       } else pic = cookie(i);
       var when = m.from && m.to ? 'For delivery ' + nice(m.from) + ' to ' + nice(m.to) : m.from ? 'For delivery from ' + nice(m.from) : m.to ? 'For delivery until ' + nice(m.to) : '';
+      pics[m.id] = pic;
+      if (!sold) slots[m.id] = el('span', {});
       ul.appendChild(el('li', { 'class': 'item' + (sold ? ' sold' : '') }, [pic, el('div', {}, [
         el('h3', { text: m.name }),
         m.desc ? el('p', { text: m.desc }) : null,
         when ? el('p', { text: when }) : null,
-        el('div', { 'class': 'foot' }, [el('span', { 'class': 'price', text: rs(m.price) }), sold ? el('span', { text: 'Sold out' }) : stepper(m)])
+        el('div', { 'class': 'foot' }, [el('span', { 'class': 'price', text: rs(m.price) }), sold ? el('span', { text: 'Sold out' }) : slots[m.id]])
       ])]));
     });
     $('menu').textContent = '';
     $('menu').appendChild(data.menu.length ? ul : el('p', { 'class': 'state', text: 'The menu is resting. Please check back soon.' }));
 
-    var n = lines().reduce(function (s, l) { return s + l.qty; }, 0);
+    update();
+  }
+
+  /* Everything that follows the cart: buttons, order bar, checkout lines and totals. */
+  function update() {
+    Object.keys(slots).forEach(function (id) { slots[id].replaceChildren(stepper(item(id))); });
+    var n = lines().reduce(function (s, l) { return s + l.qty; }, 0), wasHidden = $('bar').hidden;
     $('bar').hidden = !n || $('view-menu').hidden;
-    $('bar-count').textContent = 'Continue with ' + n + (n === 1 ? ' item' : ' items');
-    $('bar-total').textContent = rs(itemsTotal());
+    if (wasHidden && !$('bar').hidden) { $('bar').classList.remove('rise'); void $('bar').offsetWidth; $('bar').classList.add('rise'); }
+    $('bar-count').textContent = 'Continue · ' + n + (n === 1 ? ' item' : ' items');
+    fx.roll($('bar-total'), itemsTotal(), rs);
+    $('bar-pics').replaceChildren.apply($('bar-pics'), lines().slice(0, 3).map(function (l) { var c = pics[l.m.id].cloneNode(true); c.removeAttribute('loading'); return c; }));
 
     $('cart-lines').textContent = '';
     lines().forEach(function (l) {
-      $('cart-lines').appendChild(el('div', { 'class': 'line' }, [el('span', { text: l.m.name }), stepper(l.m), el('span', { 'class': 'price', text: rs(l.m.price * l.qty) })]));
+      $('cart-lines').appendChild(el('div', { 'class': 'line' }, [el('span', { text: l.m.name }), stepper(l.m), linePrice(l)]));
     });
     renderDates(); renderTotals();
+  }
+
+  var shownPrices = {};
+  function linePrice(l) {
+    var s = el('span', { 'class': 'price' });
+    s._value = shownPrices[l.m.id]; shownPrices[l.m.id] = l.m.price * l.qty;
+    fx.roll(s, l.m.price * l.qty, rs);
+    return s;
   }
 
   function renderDates() {
@@ -121,25 +148,38 @@
     if (!data.dates.some(function (d) { return !d.full; })) box.appendChild(el('p', { text: 'No open dates right now. Please check back soon.' }));
   }
 
+  var shownTotals = {};
   function renderTotals() {
     var a = area(), pinDone = /^\d{6}$/.test(field('pincode')), sum = itemsTotal(), box = $('totals');
     $('area-name').textContent = a && a.active ? a.name : '';
     if (a && !a.active) fail('pincode', 'Sorry, we do not deliver to ' + a.pin + ' yet.');
     box.textContent = '';
-    function row(l, v, cls) { box.appendChild(el('div', { 'class': cls || '' }, [el('span', { text: l }), el('span', { text: v })])); }
-    row('Items total', rs(sum), a && a.active ? '' : 'sum');
+    function row(l, v, cls) {
+      var amount = el('span', {});
+      amount._value = shownTotals[l]; shownTotals[l] = v;
+      box.appendChild(el('div', { 'class': cls || '' }, [el('span', { text: l }), amount]));
+      fx.roll(amount, v, rs);
+    }
+    row('Items total', sum, a && a.active ? '' : 'sum');
     if (a && a.active) {
-      row('Delivery (approx.)', rs(a.fee));
-      row('Estimated total', rs(sum + a.fee), 'sum');
+      row('Delivery (approx.)', a.fee);
+      row('Estimated total', sum + a.fee, 'sum');
       box.appendChild(el('p', { text: 'Final amount confirmed on WhatsApp before you pay.' }));
     } else if (!a) box.appendChild(el('p', { text: pinDone ? 'Delivery fee confirmed on WhatsApp before you pay.' : 'Enter your pincode to see the approximate delivery fee.' }));
   }
 
   /* ---------- views, with a working phone back button ---------- */
+  var menuScroll = 0;
   function view(name) {
-    ['menu', 'checkout', 'done'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
-    if (data) render();
-    scrollTo(0, 0);
+    if (!$('view-menu').hidden) menuScroll = scrollY;
+    ['menu', 'about', 'checkout', 'done'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    $('nav').hidden = name === 'checkout' || name === 'done'; // nothing to wander off to mid-order
+    $('nav').textContent = name === 'about' ? 'Menu' : 'About';
+    $('nav').href = name === 'about' ? './' : '#about';
+    if (data) update();
+    scrollTo(0, name === 'menu' ? menuScroll : 0); // come back to the same place on the menu
+    header();
+    if (name === 'about') fx.arrive([].slice.call(document.querySelectorAll('.stages li, .whys li')));
     if (name !== 'menu') $('view-' + name).querySelector('h1').focus({ preventScroll: true });
   }
   addEventListener('popstate', function (e) {
@@ -147,6 +187,42 @@
     if (v === 'checkout' && !lines().length) v = 'menu';
     view(v);
   });
+  function go(name, e) {
+    if (e) e.preventDefault();
+    history.pushState({ view: name }, '', name === 'about' ? '#about' : location.pathname + location.search);
+    view(name);
+  }
+  $('nav').addEventListener('click', function (e) { go($('view-about').hidden ? 'about' : 'menu', e); });
+  $('foot-about').addEventListener('click', function (e) { go('about', e); });
+  $('about-menu').addEventListener('click', function (e) { go('menu', e); });
+  $('home').addEventListener('click', function (e) {
+    fx.pop($('logo'), 1.08); fx.burstFrom($('logo'), 14);
+    if ($('view-menu').hidden) return go('menu', e);
+    e.preventDefault(); scrollTo({ top: 0, behavior: fx.calm ? 'auto' : 'smooth' });
+  });
+  [].forEach.call(document.querySelectorAll('.stage'), function (b) { b.addEventListener('click', function () { fx.buzz(); fx.pop(b, 1.15); fx.burstFrom(b, 10); }); });
+
+  /* The awning rolls up into a slim bar as you scroll, and the logo shrinks to sit inside it. */
+  var SLIM = 58, waiting = false;
+  function header() {
+    waiting = false;
+    var full = $('awning').offsetHeight, travel = full - SLIM, k = Math.max(0, Math.min(1, scrollY / travel)), logo = $('home');
+    var small = 50 / logo.offsetHeight, rest = travel + 4 - logo.offsetTop;
+    logo.style.transform = 'translateY(' + rest * k + 'px) scale(' + (1 + (small - 1) * k) + ')';
+    $('awning').classList.toggle('slim', k === 1);
+  }
+  function onScroll() { if (!waiting) { waiting = true; requestAnimationFrame(header); } }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  $('logo').addEventListener('load', header);
+
+  function about() {
+    var a = data.about || {};
+    if (a.name) $('about-title').textContent = "hi, I'm " + a.name + '.';
+    $('about-story').replaceChildren.apply($('about-story'), String(a.story || '').split(/\n+/).filter(Boolean).map(function (t) { return el('p', { text: t }); }));
+    if (a.photo) { $('about-photo').src = a.photo; $('about-photo').hidden = false; $('about-photo').alt = a.name || 'The baker'; }
+  }
+
   $('to-checkout').addEventListener('click', function () { history.pushState({ view: 'checkout' }, ''); view('checkout'); });
   $('back').addEventListener('click', function () { history.back(); });
   $('again').addEventListener('click', function () { store.set('bm-done', null); history.replaceState({ view: 'menu' }, ''); view('menu'); });
@@ -164,19 +240,32 @@
   form.addEventListener('input', function (e) {
     var n = e.target.name;
     if ($('err-' + n)) fail(n, '');
-    if (n === 'pincode') renderTotals();
+    if (n === 'pincode') { renderTotals(); if (area() && area().active) fx.pop($('totals'), 1.03); }
+    if (n === 'date') { fx.buzz(); fx.pop(e.target.nextSibling, 1.14); }
+    ticks();
     saveForm();
   });
 
-  function check() {
-    var a = area(), bad = {
+  function problems() {
+    var a = area();
+    return {
       date: chosenDate() ? '' : 'Pick a delivery date.',
       name: field('name').length > 1 ? '' : 'Enter your name.',
       phone: /^[6-9]\d{9}$/.test(phone()) ? '' : 'Enter a 10-digit mobile number.',
       address: field('address').length > 9 ? '' : 'Enter your full address.',
       pincode: !/^[1-9]\d{5}$/.test(field('pincode')) ? 'Enter a 6-digit pincode.' : a && !a.active ? 'Sorry, we do not deliver to ' + a.pin + ' yet.' : ''
     };
-    var first = null;
+  }
+  /* A tick beside each finished field. Mistakes are only pointed out on submit. */
+  function ticks() {
+    var bad = problems();
+    Object.keys(bad).forEach(function (k) {
+      var l = k === 'date' ? form.querySelector('legend') : form.querySelector('label[for=f-' + k + ']');
+      l.classList.toggle('ok', !bad[k]);
+    });
+  }
+  function check() {
+    var bad = problems(), first = null;
     Object.keys(bad).forEach(function (k) { fail(k, bad[k]); if (bad[k] && !first) first = k; });
     if (first) focusOn(first);
     return !first;
@@ -224,8 +313,17 @@
     if (!d) return false;
     $('done-id').textContent = d.id; $('done-link').href = d.link;
     view('done');
+    stamp();
     return true;
   }
+
+  /* The parcel gets its sticker. WhatsApp opens at the same moment, so it plays again when they come back. */
+  function stamp() {
+    var p = $('parcel');
+    p.classList.remove('stamp'); void p.getBoundingClientRect(); p.classList.add('stamp');
+    setTimeout(function () { if (!document.hidden && !$('view-done').hidden) { fx.buzz(20); fx.burstFrom(p.querySelector('.seal'), 18); } }, fx.calm ? 0 : 380);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('view-done').hidden) stamp(); });
 
   function submit(retried) {
     var a = area(), o = {
@@ -237,8 +335,8 @@
     var key = JSON.stringify(o);
     if (!attempt || attempt.key !== key) attempt = { key: key, id: newId(o.date) };
     o.id = attempt.id;
-    busy = true; $('submit').disabled = true; $('submit').textContent = 'Saving your order…'; notice('');
-    var done = function () { busy = false; $('submit').disabled = false; $('submit').textContent = 'Order on WhatsApp'; };
+    busy = true; $('submit').disabled = true; $('submit').textContent = 'Wrapping your order…'; $('submit').classList.add('busy'); notice('');
+    var done = function () { busy = false; $('submit').disabled = false; $('submit').classList.remove('busy'); $('submit').textContent = 'Order on WhatsApp'; };
 
     send(cfg.api, o).then(function (r) {
       done();
@@ -262,6 +360,10 @@
   });
 
   /* ---------- start ---------- */
+  function hello() { fx.hop([].slice.call($('hero').children)); }
+  function whenOpen(fn) { if (document.documentElement.className === 'splashing') addEventListener('bm-open', fn, { once: true }); else fn(); }
+  function ticksLater() { setTimeout(function () { ticks(); whenOpen(function () { fx.arrive([].slice.call(document.querySelectorAll('.item'))); }); }, 0); }
+  whenOpen(hello);
   function use(r) {
     if (!r || !r.ok) throw new Error('menu unavailable');
     data = r;
@@ -281,9 +383,13 @@
   ['name', 'phone', 'address', 'pincode', 'notes'].forEach(function (n) { if (saved[n]) form.elements[n].value = saved[n]; });
   var state = (history.state || {}).view;
   if (state === 'done') showDone();
+  else if (location.hash === '#about') { state = 'about'; view('about'); }
+  header();
   (cfg.api ? send(cfg.api) : Promise.reject()).then(function (r) {
     use(r);
-    if (state === 'checkout' && lines().length) view('checkout');
+    about();
+    ticksLater();
+    if (state === 'checkout' && lines().length) { render(); view('checkout'); }
     else { if (state === 'checkout') history.replaceState({ view: 'menu' }, ''); render(); }
   }).catch(sorry);
 })();

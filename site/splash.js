@@ -220,10 +220,13 @@
   function finish() {
     if (over) return;
     over = true; root.className = ''; splash.remove();
+    dispatchEvent(new Event('bm-open'));
     removeEventListener('keydown', skip); removeEventListener('resize', resized);
   }
   function resized() { if (innerWidth !== screenWidth) finish(); } // phone toolbars change only the height
-  function skip() { if (leaving === null) leaving = performance.now(); }
+  // The browser may have restored a scroll position by now, so look up where the header really is.
+  function measure() { target = document.getElementById('logo').getBoundingClientRect(); awning = { height: Math.max(0, document.querySelector('.awning').getBoundingClientRect().bottom) }; }
+  function skip() { if (leaving === null) { measure(); leaving = performance.now(); } }
 
   addEventListener('keydown', skip);
   addEventListener('resize', resized);
@@ -239,7 +242,7 @@
     if (over) return;
     if (start === null) start = now;
     var t = (now - start) * show.speed;
-    if (leaving === null && t >= show.end) leaving = now;
+    if (leaving === null && t >= show.end) { measure(); leaving = now; }
     if (leaving === null) show.draw(t);
     else {
       var k = P(now, leaving, leaving + EXIT);

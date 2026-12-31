@@ -29,14 +29,14 @@
       sw.register('sw.js').catch(function () {});
       sw.ready.then(function () { try { localStorage.setItem('bm-sw', '1'); } catch (e) {} });
     }
-    var ordering = (history.state || {}).view; // set while in checkout or on the "press send" page
+    var ordering = /checkout|done/.test((history.state || {}).view); // set while in checkout or on the "press send" page
     if (!ordering && (hard || Date.now() - last > 30 * 60000)) document.documentElement.className = 'splashing';
     seen();
     var away = 0;
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { away = Date.now(); return seen(); }
       // Back after a long gap with the page still in memory: reload for the splash and a fresh menu, but never mid-order.
-      if (away && Date.now() - away > 30 * 60000 && !(history.state || {}).view) {
+      if (away && Date.now() - away > 30 * 60000 && !/checkout|done/.test((history.state || {}).view)) {
         removeEventListener('pagehide', seen);
         try { sessionStorage.removeItem(KEY); } catch (e) {}
         location.reload();
@@ -55,15 +55,18 @@
   </svg>
 </div>
 
-<header class="awning"><img id="logo" src="images/logo-label.svg" alt="Butter Matter Bake Studio" width="890" height="500"></header>
+<header class="awning" id="awning">
+  <a class="home" id="home" href="./"><img id="logo" src="images/logo-label.svg" alt="Butter Matter Bake Studio, menu" width="890" height="500"></a>
+  <a class="nav" id="nav" href="#about">About</a>
+</header>
 
 <main>
   <section id="view-menu">
     <div class="hero">
-      <h1>brown butter makes everything better.</h1>
+      <h1 id="hero"><span>brown</span> <span>butter</span> <span>makes</span> <span>everything</span> <span>better.</span></h1>
       <p class="caps">Eggless · Small batch</p>
     </div>
-    <div id="menu" aria-live="polite"><p class="state">Warming up the oven…</p></div>
+    <div id="menu" aria-live="polite"><div class="state"><div class="oven" aria-hidden="true"><i></i><i></i><i></i></div>Warming up the oven…</div></div>
     <section class="how">
       <h2>how preorders work</h2>
       <ol>
@@ -72,6 +75,24 @@
         <li><strong>Pay by UPI.</strong> We start baking once it arrives.</li>
       </ol>
     </section>
+  </section>
+
+  <section id="view-about" hidden>
+    <h1 tabindex="-1" id="about-title">hello from the bake studio.</h1>
+    <img id="about-photo" alt="" hidden>
+    <div id="about-story"></div>
+    <h2>why brown butter?</h2>
+    <ol class="stages">
+      <li><button type="button" class="stage" aria-label="Melt"><svg viewBox="0 0 100 100" aria-hidden="true" stroke="#775443" stroke-width="3"><circle cx="50" cy="50" r="45" fill="#ffedb5"/><rect x="30" y="38" width="40" height="25" rx="5" fill="#fffaf0"/></svg></button><span class="caps">Melt</span></li>
+      <li><button type="button" class="stage" aria-label="Foam"><svg viewBox="0 0 100 100" aria-hidden="true" stroke="#775443" stroke-width="3"><circle cx="50" cy="50" r="45" fill="#f3c85b"/><g fill="#fff3cb" stroke="none"><circle cx="36" cy="36" r="8"/><circle cx="63" cy="46" r="11"/><circle cx="42" cy="68" r="6"/><circle cx="68" cy="71" r="5"/></g></svg></button><span class="caps">Foam</span></li>
+      <li><button type="button" class="stage" aria-label="Toast"><svg viewBox="0 0 100 100" aria-hidden="true" stroke="#775443" stroke-width="3"><circle cx="50" cy="50" r="45" fill="#b5702c"/><g fill="#5a321c" stroke="none"><circle cx="38" cy="38" r="4"/><circle cx="64" cy="34" r="3"/><circle cx="58" cy="56" r="4"/><circle cx="34" cy="62" r="3"/><circle cx="72" cy="62" r="3"/><circle cx="50" cy="74" r="3.5"/></g></svg></button><span class="caps">Toast</span></li>
+    </ol>
+    <ul class="whys">
+      <li><h3>Nuttier</h3><p>Milk solids toast in the pan, turning plain butter into nutty, toffee-like flavour.</p></li>
+      <li><h3>Chewier</h3><p>Water cooks off, so the dough is richer and bakes up chewy inside with crisp edges.</p></li>
+      <li><h3>Golden</h3><p>Deeper colour, caramelised edges and that bakery smell you cannot resist.</p></li>
+    </ul>
+    <a class="primary" id="about-menu" href="./">See the menu</a>
   </section>
 
   <section id="view-checkout" hidden>
@@ -108,6 +129,16 @@
   </section>
 
   <section id="view-done" hidden>
+    <svg id="parcel" viewBox="0 0 260 170" aria-hidden="true">
+      <g class="box" stroke="#775443" stroke-width="4" stroke-linejoin="round">
+        <path fill="#fbf6f0" d="M20 20H240V136Q240 142 234 142H26Q20 142 20 136Z"/>
+        <path fill="#a9cde3" stroke="none" d="M34 22H52V140H34ZM82 22H100V140H82ZM130 22H148V140H130ZM178 22H196V140H178ZM226 22H238V140H226Z"/>
+        <path fill="#775443" stroke="none" d="M64 22H69V140H64ZM112 22H117V140H112ZM160 22H165V140H160ZM208 22H213V140H208Z"/>
+        <path fill="#775443" stroke="none" opacity=".2" d="M20 120H240V136Q240 142 234 142H26Q20 142 20 136Z"/>
+        <path fill="none" d="M20 20H240V136Q240 142 234 142H26Q20 142 20 136ZM20 120H240M20 72Q130 80 240 72"/>
+      </g>
+      <g class="seal"><circle cx="130" cy="75" r="29" fill="#b5702c" stroke="#775443" stroke-width="4"/><path d="M111 67C115 58 121 54 130 53" fill="none" stroke="#dda55f" stroke-width="4" stroke-linecap="round"/><text x="130" y="86" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="31" fill="#ffedb5">b</text></g>
+    </svg>
     <h1 tabindex="-1">one last step</h1>
     <p>Press <strong>send</strong> in WhatsApp so we know this order is yours. We'll reply with the final amount and how to pay.</p>
     <p class="order-id" id="done-id"></p>
@@ -119,12 +150,14 @@
 <footer>
   <p class="tag">all our cookies are made with brown butter.</p>
   <p class="caps">Eggless · Small batch</p>
+  <a href="#about" id="foot-about">About the baker</a>
 </footer>
 
-<div id="bar" hidden><button class="primary" id="to-checkout"><span id="bar-count"></span><span id="bar-total"></span></button></div>
+<div id="bar" hidden><button class="primary" id="to-checkout"><span id="bar-pics" aria-hidden="true"></span><span id="bar-count"></span><span id="bar-total"></span></button></div>
 <noscript><p class="state">Please turn on JavaScript to order.</p></noscript>
 <script src="config.js"></script>
 <script src="splash.js"></script>
+<script src="fx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

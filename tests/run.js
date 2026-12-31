@@ -64,5 +64,6 @@ test('public script reveals no orders, UPI or email', w => {
   w.set('Settings', 'UPI ID', 'Value', 'secret@upi'); w.post(w.order());
   const s = JSON.stringify(w.get()); assert(!/secret@upi|owner@example|Test Person|9000000001|BM-0101/.test(s)); assert.equal(w.pub.setStatus, undefined);
 });
+test('about page text comes from the sheet', w => { w.set('Settings', 'About name', 'Value', 'Asha'); assert.equal(w.get().about.name, 'Asha'); assert.match(w.get().about.story, /SAMPLE/); });
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

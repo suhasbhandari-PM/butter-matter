@@ -36,7 +36,10 @@ function setup() {
     ['UPI ID', '', 'Sent to customers after you confirm. Never shown on the website'],
     ['UPI name', '', 'The name customers should see when paying'],
     ['Pay by hours', 12, 'Customers are asked to pay within this many hours'],
-    ['Alert email', '', 'Gets an email for every new order. Leave blank for none']
+    ['Alert email', '', 'Gets an email for every new order. Leave blank for none'],
+    ['About name', '', 'Your name, for the About page heading'],
+    ['About story', 'SAMPLE: Tell customers who you are and how you started baking.\n\nSAMPLE: Add a second paragraph about why you bake in small batches.', 'Your story. Press Ctrl+Enter for a new paragraph'],
+    ['About photo', 'images/sample-about.svg', 'A public image address. Leave blank for none']
   ]);
 
   tab_(ss, 'Delivery areas', ['Pincode', 'Area', 'Approx fee', 'Active'], [
