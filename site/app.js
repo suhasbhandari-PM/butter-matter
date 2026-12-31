@@ -553,7 +553,7 @@
   function sorry() {
     var box = $('menu'); box.textContent = '';
     box.appendChild(el('p', { 'class': 'state', text: "We couldn't load the menu just now." + (cfg.whatsapp ? ' You can still order with us directly.' : ' Please try again in a little while.') }));
-    if (cfg.whatsapp) box.appendChild(el('a', { 'class': 'primary', href: waLink("Hi Butter Matter! I'd like to place a preorder."), text: 'Order on WhatsApp' }));
+    if (cfg.whatsapp) box.appendChild(el('a', { 'class': 'primary wa', href: waLink("Hi Butter Matter! I'd like to place a preorder."), text: 'Order on WhatsApp' }));
   }
 
   var saved = store.get('bm-form') || {};
