@@ -92,6 +92,78 @@ window.BMfx = (function () {
     }
     if (button) button.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.22)', offset: .5 }, { transform: 'none' }], { duration: 380, delay: wait + 380, easing: 'ease-out', fill: 'backwards' });
   }
+  /* The checkout parcel. Newly finished steps play one after another, ending with the finish if everything is done. */
+  function pack(box, steps, button, badge) {
+    if (calm) return;
+    var OUT = 'cubic-bezier(.2,.7,.3,1)', DROP = 'cubic-bezier(.5,0,.9,.5)', at = 0;
+    function part(sel, frames, ms, wait) {
+      [].forEach.call(box.querySelectorAll(sel), function (n, i) {
+        n.animate(frames, { duration: ms, delay: at + (wait || 0) + i * 110, fill: 'backwards', easing: 'ease-out' });
+      });
+    }
+    function squash(wait, much) { // the box gives a little when something lands on it
+      box.animate([{ transform: 'none' }, { transform: 'scale(' + (1 + much) + ',' + (1 - much) + ')', offset: .3 }, { transform: 'scale(' + (1 - much / 2) + ',' + (1 + much / 2) + ')', offset: .65 }, { transform: 'none' }],
+        { duration: 260, delay: at + wait, easing: 'ease-out' });
+    }
+    function later(wait, fn) { // skipped if the page has moved on by then
+      setTimeout(function () { if (box.getClientRects().length) fn(); }, at + wait);
+    }
+    var play = {
+      date: function () { // three cookies plop in
+        part('.cookie', [{ transform: 'translateY(-62px) rotate(-70deg)', opacity: 0, easing: DROP }, { transform: 'translateY(5px) scale(1.12,.86)', opacity: 1, offset: .62 }, { transform: 'translateY(-4px)', offset: .82 }, { transform: 'none' }], 400);
+        [240, 350, 460].forEach(function (t) { squash(t, .07); });
+        return 560;
+      },
+      name: function () { // the tag swings to a stop
+        part('.tag', [{ transform: 'translate(30px,-22px) rotate(-60deg) scale(.5)', opacity: 0, easing: OUT }, { transform: 'rotate(34deg)', opacity: 1, offset: .35, easing: 'ease-in-out' }, { transform: 'rotate(-12deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'rotate(15deg)', offset: .8, easing: 'ease-in-out' }, { transform: 'rotate(7deg)' }], 720);
+        squash(230, .05);
+        return 420;
+      },
+      phone: function () { // ribbon goes round one way, then the other, and pulls tight
+        [].forEach.call(box.querySelectorAll('.string'), function (n, i) { // each ribbon is an outline and a fill, drawn together
+          n.animate([{ strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 260, delay: at + (i > 1 ? 200 : 0), fill: 'backwards', easing: 'ease-out' });
+        });
+        box.animate([{ transform: 'none' }, { transform: 'scale(.9,1.04)', offset: .4 }, { transform: 'scale(1.05,.98)', offset: .7 }, { transform: 'none' }], { duration: 280, delay: at + 430, easing: 'ease-out' });
+        return 560;
+      },
+      address: function () { // the label is slapped on
+        part('.label', [{ transform: 'translate(-14px,-18px) scale(2.2) rotate(-24deg)', opacity: 0, easing: DROP }, { transform: 'scale(.88) rotate(4deg)', opacity: 1, offset: .5 }, { transform: 'scale(1.08) rotate(-2deg)', offset: .75 }, { transform: 'none' }], 380);
+        squash(180, .1);
+        return 400;
+      },
+      pin: function () { // the pin sticks, with a ripple
+        part('.dot', [{ transform: 'translateY(-58px)', opacity: 0, easing: DROP }, { transform: 'scale(1.3,.7)', opacity: 1, offset: .5 }, { transform: 'scale(.9,1.15)', offset: .75 }, { transform: 'none' }], 400);
+        part('.ring', [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], 480, 200);
+        squash(200, .05);
+        return 440;
+      },
+      all: function () { // the lid rests on the cookies, presses them and the paper flaps in, a bow is tied, and the box jumps for joy
+        part('.lid', [{ transform: 'translateY(-64px) rotate(-14deg)', opacity: 0, easing: 'ease-in' }, { transform: 'translateY(-26px) rotate(-3deg)', opacity: 1, offset: .28 }, { transform: 'translateY(-31px) rotate(3deg)', offset: .4 }, { transform: 'translateY(-26px)', offset: .5, easing: DROP }, { transform: 'translateY(3px) scale(1.04,.9)', offset: .8 }, { transform: 'translateY(-2px)', offset: .91 }, { transform: 'none' }], 720);
+        part('.cookies', [{ transform: 'none' }, { transform: 'none', offset: .28 }, { transform: 'translateY(2px) scale(1.03,.94)', offset: .36 }, { transform: 'none', offset: .5, easing: DROP }, { transform: 'translateY(24px)', offset: .8 }, { transform: 'translateY(22px)' }], 720);
+        part('.flaps', [{ transform: 'none' }, { transform: 'none', offset: .28 }, { transform: 'scale(1.05,.85)', offset: .36 }, { transform: 'none', offset: .5, easing: DROP }, { transform: 'scale(.8,.3)', offset: .8 }, { transform: 'scale(.8,.3)' }], 720);
+        squash(200, .04); squash(560, .13);
+        part('.bow', [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.4,1.25) rotate(-8deg)', offset: .5 }, { transform: 'scale(.88) rotate(4deg)', offset: .76 }, { transform: 'none' }], 420, 690);
+        box.animate([
+          { transform: 'scale(1.14,.82)', easing: OUT }, { transform: 'translateY(-20px) scale(.95,1.08) rotate(-7deg)', offset: .35, easing: 'ease-in' },
+          { transform: 'scale(1.13,.85)', offset: .62, easing: OUT }, { transform: 'translateY(-5px) rotate(3deg)', offset: .8, easing: 'ease-in' }, { transform: 'none' }
+        ], { duration: 640, delay: at + 1060 });
+        later(1260, function () {
+          if (!box.classList.contains('has-all')) return; // something was cleared again meanwhile
+          buzz([12, 50, 26]); burstFrom(box, 20);
+          badge.animate([
+            { transform: 'translateY(26px) scale(.3)', opacity: 0, easing: OUT }, { transform: 'translateY(-5px) scale(1.12) rotate(-4deg)', opacity: 1, offset: .1 }, { transform: 'rotate(-2deg)', opacity: 1, offset: .17 },
+            { transform: 'rotate(-2deg)', opacity: 1, offset: .9 }, { transform: 'translateY(8px) scale(.9)', opacity: 0 }
+          ], { duration: 2400 });
+          button.classList.remove('shine'); void button.offsetWidth; button.classList.add('shine');
+          pop(button, 1.05);
+        });
+        return 1700;
+      }
+    };
+    if (steps.length) buzz(10);
+    steps.forEach(function (s) { at += play[s](); });
+  }
+
   /* Call in the same step that draws the cards, so they are never seen before their entrance. */
   function hide(nodes) {
     if (!calm && window.IntersectionObserver) nodes.forEach(function (n) { n.classList.add('fx-wait'); });
@@ -126,5 +198,5 @@ window.BMfx = (function () {
     });
   }
 
-  return { calm: calm, buzz: buzz, pop: pop, burst: burst, burstFrom: burstFrom, fly: fly, roll: roll, hide: hide, arrive: arrive, hop: hop };
+  return { calm: calm, buzz: buzz, pop: pop, burst: burst, burstFrom: burstFrom, fly: fly, roll: roll, pack: pack, hide: hide, arrive: arrive, hop: hop };
 })();

@@ -339,22 +339,25 @@
   }
 
   /* The parcel in the order bar gets packed as the form is filled in. */
-  var packed = null;
+  var packed = null, target = null; // what the parcel shows, and what it should show
   function pack(bad) {
-    var left = Object.keys(bad).filter(function (k) { return bad[k]; }).length, box = $('box');
+    var left = Object.keys(bad).filter(function (k) { return bad[k]; }).length;
     var now = { date: !bad.date, name: !bad.name, phone: !bad.phone, address: !bad.address, pin: !bad.pincode, all: !left };
-    var gained = packed && Object.keys(now).some(function (k) { return now[k] && !packed[k]; });
-    Object.keys(now).forEach(function (k) { box.classList.toggle('has-' + k, now[k]); });
     if (now.name) $('box-initial').textContent = Array.from(field('name'))[0].toUpperCase();
     if (!busy) {
       $('submit').textContent = left ? left + (left === 1 ? ' thing left' : ' things left') : 'Order on WhatsApp';
       $('submit').classList.toggle('todo', !!left);
     }
-    if (gained && !$('view-checkout').hidden) {
-      fx.buzz(10); fx.pop(box, 1.14);
-      if (now.all && !packed.all) { fx.burstFrom(box, 14); fx.pop($('submit'), 1.07); }
-    }
-    packed = now;
+    target = now;
+    settle();
+  }
+  function settle() {
+    var open = packed && !$('view-checkout').hidden;
+    if (open && $('pack').classList.contains('typing')) return; // the bar is hidden: save the packing until it can be seen
+    var gained = Object.keys(target).filter(function (k) { return packed && target[k] && !packed[k]; });
+    Object.keys(target).forEach(function (k) { $('box').classList.toggle('has-' + k, target[k]); });
+    packed = target;
+    if (open) fx.pack($('box'), gained, $('submit'), $('ready'));
   }
 
   /* Hide the bar while the on-screen keyboard is open, so it never covers the field being typed in. */
@@ -363,7 +366,9 @@
     var h = window.visualViewport ? visualViewport.height * visualViewport.scale : innerHeight, el = document.activeElement;
     if (innerWidth !== lastWidth) { lastWidth = innerWidth; tallest = 0; }
     tallest = Math.max(tallest, h);
+    var was = $('pack').classList.contains('typing');
     $('pack').classList.toggle('typing', h < tallest * .75 && !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.type !== 'radio');
+    if (was && !$('pack').classList.contains('typing')) setTimeout(settle, 220); // once the bar has slid back
   }
   (window.visualViewport || window).addEventListener('resize', keyboard);
   form.addEventListener('focusout', function () { setTimeout(keyboard, 50); });

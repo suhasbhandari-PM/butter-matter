@@ -132,15 +132,19 @@
       <p class="notice" id="notice" role="alert" hidden></p>
       <p class="hint centre">Ordering opens WhatsApp with everything written out. Press send there to finish.</p>
       <div class="pack" id="pack">
+        <span id="ready" aria-hidden="true">All packed!</span>
         <svg id="box" viewBox="0 0 120 100" aria-hidden="true" stroke="#775443" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-          <path fill="#fffaf3" d="M16 46L4 30L28 24H92L116 30L104 46Z"/>
-          <g class="part cookies"><circle cx="38" cy="38" r="14" fill="#dda55f"/><circle cx="82" cy="38" r="14" fill="#f0c569"/><circle cx="60" cy="34" r="15" fill="#a9682f"/><g fill="#5a321c" stroke="none"><circle cx="34" cy="33" r="2.4"/><circle cx="42" cy="38" r="2"/><circle cx="55" cy="29" r="2.4"/><circle cx="66" cy="33" r="2"/><circle cx="79" cy="33" r="2"/><circle cx="87" cy="38" r="2.4"/></g></g>
+          <path class="flaps" fill="#fffaf3" d="M16 46L4 30L28 24H92L116 30L104 46Z"/>
+          <g class="part cookies"><g class="cookie"><circle cx="38" cy="38" r="14" fill="#dda55f"/><path stroke-width="4.6" stroke="#5a321c" d="M34 33h0M42 38h0"/></g><g class="cookie"><circle cx="82" cy="38" r="14" fill="#f0c569"/><path stroke-width="4.6" stroke="#5a321c" d="M79 33h0M87 38h0"/></g><g class="cookie"><circle cx="60" cy="34" r="15" fill="#a9682f"/><path stroke-width="4.6" stroke="#5a321c" d="M55 29h0M66 33h0"/></g></g>
           <path fill="#fbf6f0" d="M14 44H106V88Q106 92 102 92H18Q14 92 14 88Z"/>
           <path fill="#a9cde3" stroke="none" d="M22 46H31V90H22ZM46 46H55V90H46ZM70 46H79V90H70ZM94 46H103V90H94Z"/>
           <path fill="none" d="M14 44H106V88Q106 92 102 92H18Q14 92 14 88Z"/>
           <g class="part lid"><path fill="#fbf6f0" d="M10 20H110V46H10Z"/><path fill="#a9cde3" stroke="none" d="M20 22H29V44H20ZM45 22H54V44H45ZM70 22H79V44H70ZM95 22H104V44H95Z"/><path fill="none" d="M10 20H110V46H10Z"/></g>
-          <path class="string" fill="none" stroke="#b5702c" stroke-width="4" pathLength="1" d="M14 68H106M60 92V46"/>
-          <g class="part label"><rect x="20" y="58" width="34" height="25" rx="3" fill="#fffdfb"/><path d="M26 66H40M26 74H47" stroke-width="2.5"/><g class="part dot"><circle cx="47" cy="65" r="4.5" fill="#a32d1c" stroke="none"/></g></g>
+          <g fill="none" stroke-linecap="butt"><g stroke="#775443" stroke-width="12"><path class="string" pathLength="1" d="M14 70H106"/></g><path class="string" pathLength="1" stroke="#f3c85b" stroke-width="7" d="M14 70H106"/><path class="string" pathLength="1" stroke-width="12" d="M60 91V45"/><path class="string" pathLength="1" stroke="#f3c85b" stroke-width="7" d="M60 91V45"/></g>
+          <g class="part bow"><path stroke="none" fill="#775443" d="M54 20H66V46H54Z"/><path stroke="none" fill="#f3c85b" d="M56.5 21H63.5V44.5H56.5Z"/><path fill="#f3c85b" d="M58 19L41 32L49 34L50 42L62 23Z"/><path fill="#f3c85b" d="M60 18C52 0 27 -8 25 6C24 20 44 24 60 18Z"/><path fill="#c98a2e" stroke="none" d="M54 15C47 7 37 4 34 8C35 14 45 17 54 15Z"/><g transform="matrix(-1 0 0 1 120 0)"><path fill="#f3c85b" d="M58 19L41 32L49 34L50 42L62 23Z"/><path fill="#f3c85b" d="M60 18C52 0 27 -8 25 6C24 20 44 24 60 18Z"/><path fill="#c98a2e" stroke="none" d="M54 15C47 7 37 4 34 8C35 14 45 17 54 15Z"/></g><rect x="53" y="10" width="14" height="15" rx="5" fill="#f3c85b"/></g>
+          <g class="part label"><rect x="17" y="58" width="33" height="25" rx="3" fill="#fffdfb"/><path d="M23 66H33M23 75H36" stroke-width="2.5"/></g>
+          <circle class="ring" cx="47" cy="73" r="9" fill="none" stroke="#a32d1c"/>
+          <g class="part dot"><path fill="#a32d1c" stroke-width="2.5" d="M47 74C42 67 40 64 40 60a7 7 0 0 1 14 0C54 64 52 67 47 74Z"/><circle cx="47" cy="60" r="2" fill="#fffdfb" stroke="none"/></g>
           <g class="part tag"><path fill="#ffedb5" d="M76 56L86 50L98 56V80H76Z"/><text id="box-initial" x="87" y="75" text-anchor="middle" stroke="none" fill="#775443" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="17"></text></g>
         </svg>
         <div class="sum-up"><span id="pack-label"></span><strong id="pack-total"></strong></div>
@@ -156,7 +160,10 @@
         <path fill="#a9cde3" stroke="none" d="M34 22H52V140H34ZM82 22H100V140H82ZM130 22H148V140H130ZM178 22H196V140H178ZM226 22H238V140H226Z"/>
         <path fill="#775443" stroke="none" d="M64 22H69V140H64ZM112 22H117V140H112ZM160 22H165V140H160ZM208 22H213V140H208Z"/>
         <path fill="#775443" stroke="none" opacity=".2" d="M20 120H240V136Q240 142 234 142H26Q20 142 20 136Z"/>
-        <path fill="none" d="M20 20H240V136Q240 142 234 142H26Q20 142 20 136ZM20 120H240M20 72Q130 80 240 72"/>
+        <path fill="none" d="M20 20H240V136Q240 142 234 142H26Q20 142 20 136ZM20 120H240"/>
+        <path fill="none" stroke-width="20" d="M20 75H240M130 20V142"/><path fill="none" stroke="#f3c85b" stroke-width="12.5" d="M20 75H240M130 20V142"/>
+        <path fill="none" d="M20 20H240V136Q240 142 234 142H26Q20 142 20 136Z"/>
+        <g class="topbow" stroke-width="2.6" transform="translate(37 -11) scale(1.55)"><path fill="#f3c85b" d="M58 19L41 32L49 34L50 42L62 23Z"/><path fill="#f3c85b" d="M60 18C52 0 27 -8 25 6C24 20 44 24 60 18Z"/><path fill="#c98a2e" stroke="none" d="M54 15C47 7 37 4 34 8C35 14 45 17 54 15Z"/><g transform="matrix(-1 0 0 1 120 0)"><path fill="#f3c85b" d="M58 19L41 32L49 34L50 42L62 23Z"/><path fill="#f3c85b" d="M60 18C52 0 27 -8 25 6C24 20 44 24 60 18Z"/><path fill="#c98a2e" stroke="none" d="M54 15C47 7 37 4 34 8C35 14 45 17 54 15Z"/></g><rect x="53" y="10" width="14" height="15" rx="5" fill="#f3c85b"/></g>
       </g>
       <g class="nametag"><path d="M181 60L208 44L235 60V109H181Z" fill="#ffedb5" stroke="#775443" stroke-width="4" stroke-linejoin="round"/><circle cx="208" cy="59" r="3.5" fill="#775443"/><text x="208" y="80" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#775443">for</text><text id="parcel-name" x="208" y="98" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="14" fill="#775443"></text></g>
       <g class="seal"><circle cx="130" cy="75" r="29" fill="#b5702c" stroke="#775443" stroke-width="4"/><path d="M111 67C115 58 121 54 130 53" fill="none" stroke="#dda55f" stroke-width="4" stroke-linecap="round"/><text x="130" y="86" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="31" fill="#ffedb5">b</text></g>
