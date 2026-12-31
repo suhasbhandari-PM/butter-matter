@@ -53,7 +53,20 @@ test('bots, junk and email failure', w => {
   assert.equal(w.post(w.order({ website: 'x' })).ok, false); const e = console.error; console.error = () => {}; assert.equal(w.post('{').code, 'error');
   w.g.mailFails = true; assert.equal(w.post(w.order()).ok, true); console.error = e;
 });
-test('hourly brake', w => { for (let i = 0; i < 40; i++) assert(w.post(w.order({ id: 'BM-0101-A' + String(i).padStart(3, '0') })).ok); assert.equal(w.post(w.order({ id: 'BM-0101-ZZZZ' })).code, 'error'); });
+const many = (w, from, to) => { for (let i = from; i < to; i++) assert(w.post(w.order({ id: 'BM-0101-A' + String(i).padStart(3, '0'), phone: '90000001' + String(i).padStart(2, '0') })).ok); };
+test('hourly brake', w => { many(w, 0, 15); assert.equal(w.post(w.order()).code, 'error'); assert.equal(w.table('Orders').length, 15); assert.equal(w.mail.length, 15); });
+test('daily brake counts orders already in the sheet, but not older ones', w => {
+  many(w, 0, 1); const s = w.sheets.Orders.d, row = s[1], c = s[0].indexOf('Created');
+  const add = (n, created) => { for (let i = 0; i < n; i++) { const r = row.slice(); r[0] = 'OLD-' + created + i; if (created) r[c] = created; s.push(r); } };
+  add(60, '2020-01-01 10:00'); assert(w.post(w.order({ id: 'BM-0101-BBBB' })).ok);
+  add(38, ''); assert.equal(w.post(w.order({ id: 'BM-0101-CCCC', phone: '9000000002' })).code, 'error');
+});
+test('one phone number can have three orders waiting, and more once they move on', w => {
+  for (const x of 'ABC') assert(w.post(w.order({ id: 'BM-0101-AAA' + x })).ok);
+  assert.equal(w.post(w.order({ id: 'BM-0101-AAAD' })).code, 'error'); assert(w.post(w.order({ id: 'BM-0101-AAAA' })).ok, 'a retry still works');
+  assert(w.post(w.order({ id: 'BM-0101-AAAE', phone: '9000000002' })).ok);
+  w.studio.setStatus('BM-0101-AAAA', 'Message received'); assert(w.post(w.order({ id: 'BM-0101-AAAD' })).ok);
+});
 test('studio flow with a final fee different from the estimate', w => {
   w.post(w.order()); const id = 'BM-0101-AAAA'; assert.throws(() => w.studio.setStatus(id, 'Paid'), /Confirm the order/); assert.throws(() => w.studio.setStatus(id, 'Confirmed', ''), /final delivery fee/);
   w.studio.markReminded(id); w.studio.setStatus(id, 'Message received'); w.studio.setStatus(id, 'Confirmed', 110);

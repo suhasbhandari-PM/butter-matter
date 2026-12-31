@@ -12,7 +12,11 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
 var TZ = 'Asia/Kolkata';
 var ACTIVE = ['Confirmed', 'Paid', 'Dispatched', 'Delivered']; // these use up daily capacity
 var MAX_QTY = 20;
-var MAX_ORDERS_PER_HOUR = 40; // brake on spam
+// Brakes on fake orders. Past a limit nothing is saved or emailed, but the website still opens WhatsApp
+// with the full order, so a real customer is never locked out.
+var MAX_ORDERS_PER_HOUR = 15;
+var MAX_ORDERS_PER_DAY = 40;
+var MAX_WAITING_PER_PHONE = 3; // orders from one number still at "Awaiting WhatsApp"
 var MAX_LOOKUPS_PER_HOUR = 60; // Google's free location lookups are limited per day
 
 function doGet() {
@@ -154,9 +158,11 @@ function placeOrder_(ss, input) {
     return { ok: false, code: 'changed', itemsTotal: itemsTotal, fee: fee, menu: readMenu_(ss), areas: readAreas_(ss) };
   }
 
-  if (!allow_('orders-this-hour', MAX_ORDERS_PER_HOUR)) return { ok: false, code: 'error' };
-
   var now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+  var today = orders.filter(function (o) { return day_(ss, o['Created']).slice(0, 10) === now.slice(0, 10); }).length;
+  var waiting = orders.filter(function (o) { return String(o['Phone']) === phone && o['Status'] === 'Awaiting WhatsApp'; }).length;
+  if (today >= MAX_ORDERS_PER_DAY || waiting >= MAX_WAITING_PER_PHONE || !allow_('orders-this-hour', MAX_ORDERS_PER_HOUR)) return { ok: false, code: 'error' };
+
   var order = {
     'ID': text_(id),
     'Created': text_(now),
