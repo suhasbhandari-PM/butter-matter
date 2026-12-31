@@ -7,7 +7,7 @@ function fresh() {
   w.sheets['Delivery areas'].d.push(['560001', 'Test area', 80, 'Yes'], [560002, 'Far away', 0, 'No']);
   w.set('Settings', 'Alert email', 'Value', 'owner@example.com');
   w.date = w.get().dates[0].date;
-  w.order = (o = {}) => ({ id: 'BM-0101-AAAA', items: [{ id: 'classic', qty: 2 }], date: w.date, name: 'Test Person', phone: '9000000001', address: '12 Example Street', pincode: '560001', notes: '', itemsTotal: 200, fee: 80, ...o });
+  w.order = (o = {}) => ({ id: 'BM-0101-AAAA', items: [{ id: 'classic', qty: 2 }], date: w.date, slot: w.get().slots[0], name: 'Test Person', phone: '9000000001', address: '12 Example Street', pincode: '560001', notes: '', itemsTotal: 200, fee: 80, ...o });
   return w;
 }
 const rejected = (r, re) => { assert.equal(r.code, 'rejected'); if (re) assert.match(r.message, re); };
@@ -76,6 +76,16 @@ test('location: lookup, saved pin, and positions outside India ignored', w => {
   w.post(w.order({ id: 'BM-0101-BBBB', lat: '=1', lng: 77 })); assert.equal(w.table('Orders')[1]['Map pin'], '');
 });
 test('setup adds a missing column to an older sheet', w => { w.sheets.Orders.d[0].pop(); w.studio.setup(); assert(w.sheets.Orders.d[0].includes('Map pin')); });
+test('time slots: required, checked, saved, shown in the studio, and optional for the owner', w => {
+  assert.deepEqual(w.get().slots, ['10 am – 1 pm', '1 – 4 pm', '4 – 7 pm']);
+  rejected(w.post(w.order({ slot: '' })), /pick a time slot/); assert.equal(w.post(w.order({ slot: '=1+1' })).field, 'slot');
+  assert(w.post(w.order({ slot: '1 – 4 pm' })).ok); assert.equal(w.studio.getState().orders[0].slot, '1 – 4 pm'); assert.match(JSON.stringify(w.mail), /1 – 4 pm/);
+  w.set('Settings', 'Time slots', 'Value', ''); assert.deepEqual(w.get().slots, []); assert(w.post(w.order({ id: 'BM-0101-BBBB', slot: '' })).ok);
+});
+test('setup adds a missing setting without changing the others', w => {
+  const d = w.sheets.Settings.d; d.splice(d.findIndex(r => r[0] === 'Time slots'), 1); w.set('Settings', 'Notice days', 'Value', 4);
+  assert.deepEqual(w.get().slots, []); w.studio.setup(); assert.equal(w.get().slots.length, 3); assert.equal(d.filter(r => r[0] === 'Notice days')[0][1], 4);
+});
 test('about page text comes from the sheet', w => { w.set('Settings', 'About name', 'Value', 'Asha'); assert.equal(w.get().about.name, 'Asha'); assert.match(w.get().about.story, /SAMPLE/); });
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

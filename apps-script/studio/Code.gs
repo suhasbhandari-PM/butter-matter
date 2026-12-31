@@ -32,6 +32,7 @@ function setup() {
     ['Notice days', 2, 'Earliest delivery is this many days from today'],
     ['Booking window days', 21, 'How far ahead customers can order'],
     ['Closed weekdays', 'Mon', 'For example: Mon, Tue. Leave blank for none'],
+    ['Time slots', '10 am – 1 pm, 1 – 4 pm, 4 – 7 pm', 'Separate with commas, earliest first. Leave blank to not ask for a time'],
     ['Max orders per day', 5, 'Counts Confirmed, Paid, Dispatched and Delivered orders'],
     ['UPI ID', '', 'Sent to customers after you confirm. Never shown on the website'],
     ['UPI name', '', 'The name customers should see when paying'],
@@ -49,16 +50,22 @@ function setup() {
   tab_(ss, 'Closed dates', ['Date', 'Reason'], []);
 
   tab_(ss, 'Orders', ['ID', 'Created', 'Status', 'Name', 'Phone', 'Address', 'Pincode', 'Notes', 'Delivery date', 'Items',
-    'Items total', 'Approx delivery', 'Final delivery', 'Final total', 'Reminder sent', 'Last updated', 'Items data', 'Map pin'], [], { 'Status': STATUSES });
+    'Items total', 'Approx delivery', 'Final delivery', 'Final total', 'Reminder sent', 'Last updated', 'Items data', 'Map pin', 'Time slot'], [], { 'Status': STATUSES });
 }
 
 function tab_(ss, name, headers, rows, dropdowns) {
   var old = ss.getSheetByName(name);
-  if (old) { // keep everything, but add any column a newer version needs
+  if (old) { // keep everything, but add any column or setting a newer version needs
     var have = old.getRange(1, 1, 1, old.getLastColumn()).getValues()[0];
     headers.filter(function (h) { return have.indexOf(h) < 0; }).forEach(function (h) {
       old.getRange(1, old.getLastColumn() + 1, 1, 1).setValues([[h]]);
     });
+    if (name === 'Settings') {
+      var known = table_(ss, name).rows.map(function (r) { return r['Setting']; });
+      rows.filter(function (r) { return known.indexOf(r[0]) < 0; }).forEach(function (r) {
+        old.getRange(old.getLastRow() + 1, 1, 1, r.length).setValues([r]);
+      });
+    }
     return;
   }
   var sheet = ss.insertSheet(name);
@@ -79,7 +86,8 @@ function getState() {
   table_(ss, 'Settings').rows.forEach(function (r) { s[r['Setting']] = r['Value']; });
   return {
     today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    settings: { upi: String(s['UPI ID'] || ''), upiName: String(s['UPI name'] || ''), payBy: Number(s['Pay by hours'] || 12), limit: limit_(s) },
+    settings: { upi: String(s['UPI ID'] || ''), upiName: String(s['UPI name'] || ''), payBy: Number(s['Pay by hours'] || 12), limit: limit_(s),
+      slots: String(s['Time slots'] || '').split(',').map(function (t) { return t.trim(); }) },
     orders: table_(ss, 'Orders').rows.map(function (r) { return order_(ss, r); }).reverse(),
     menu: table_(ss, 'Menu').rows.map(function (r) {
       return { id: String(r['ID']), name: String(r['Name']), price: r['Price'], status: String(r['Status']) };
@@ -153,7 +161,7 @@ function order_(ss, r) {
     id: String(r['ID']), created: String(r['Created']), status: String(r['Status']), name: String(r['Name']),
     phone: String(r['Phone']).replace(/\D/g, '').slice(-10), address: String(r['Address']), pincode: String(r['Pincode']),
     map: /^https:\/\/maps\.google\.com\/\?q=[\d.,-]+$/.test(r['Map pin']) ? r['Map pin'] : '',
-    notes: String(r['Notes']), date: day_(ss, r['Delivery date']), items: String(r['Items']), lines: lines,
+    notes: String(r['Notes']), date: day_(ss, r['Delivery date']), slot: String(r['Time slot'] || ''), items: String(r['Items']), lines: lines,
     itemsTotal: Number(r['Items total']), approxFee: r['Approx delivery'] === '' ? null : Number(r['Approx delivery']),
     finalFee: r['Final delivery'] === '' ? null : Number(r['Final delivery']),
     finalTotal: r['Final total'] === '' ? null : Number(r['Final total']), reminded: stamp_(ss, r['Reminder sent'])

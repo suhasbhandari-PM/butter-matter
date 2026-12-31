@@ -66,6 +66,7 @@ function nice(d) {
   if (p.length < 3 || !p[0]) return d;
   return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
+function when(o) { return nice(o.date) + (o.slot ? ', ' + o.slot : ''); }
 function say(t) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); timer = setTimeout(function () { msg.hidden = true; }, 4000); }
 
 function call(name, args, done) {
@@ -94,14 +95,14 @@ function link(label, href, cls, on) {
 function lineText(o) { return o.items.split(', ').join('\n'); }
 function reminderText(o) {
   return 'Hi ' + o.name + ', this is Butter Matter. We got your order on our website:\n\n*' + o.id + '*\n' + lineText(o) +
-    '\nItems total: ' + rs(o.itemsTotal) + '\nDelivery date: ' + nice(o.date) +
+    '\nItems total: ' + rs(o.itemsTotal) + '\nDelivery: ' + when(o) +
     '\n\nReply YES to confirm it is yours. If you did not place this order, please ignore this message.';
 }
 function payText(o) {
   var by = new Date(Date.now() + state.settings.payBy * 3600000)
     .toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   return 'Hi ' + o.name + ', your order is confirmed!\n\n*' + o.id + '*\n' + lineText(o) + '\n\nItems: ' + rs(o.itemsTotal) +
-    '\nDelivery: ' + rs(o.finalFee) + '\n*Total to pay: ' + rs(o.finalTotal) + '*\nDelivery date: ' + nice(o.date) +
+    '\nDelivery fee: ' + rs(o.finalFee) + '\n*Total to pay: ' + rs(o.finalTotal) + '*\nDelivery: ' + when(o) +
     '\n\nUPI ID: ' + state.settings.upi + (state.settings.upiName ? '\nName: ' + state.settings.upiName : '') +
     '\nPlease add ' + o.id + ' as the payment note and pay by ' + by + '. We start baking once payment arrives.';
 }
@@ -147,7 +148,7 @@ function card(o) {
     : o.approxFee !== null ? rs(o.itemsTotal + o.approxFee) + ' est.' : rs(o.itemsTotal) + ' + delivery';
   return el('div', { 'class': 'card' }, [
     el('div', { 'class': 'row' }, [el('strong', { text: o.id }), el('strong', { text: money })]),
-    el('p', { text: nice(o.date) + ' · ' + o.name + ' · ' + o.phone }),
+    el('p', { text: when(o) + ' · ' + o.name + ' · ' + o.phone }),
     el('p', { text: lineText(o) }),
     o.notes ? el('p', { text: 'Note: ' + o.notes }) : null,
     acts,
@@ -171,7 +172,7 @@ function draw() {
   if (tab === 'orders') {
     var closed = ['Delivered', 'Cancelled'], open = 0;
     ['Message received', 'Awaiting WhatsApp', 'Confirmed', 'Paid', 'Dispatched'].forEach(function (s) {
-      var list = state.orders.filter(function (o) { return o.status === s; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      var list = state.orders.filter(function (o) { return o.status === s; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : state.settings.slots.indexOf(a.slot) - state.settings.slots.indexOf(b.slot); });
       if (!list.length) return;
       open += list.length;
       add(el('h2', { text: ({ Confirmed: 'Confirmed, waiting for payment', Paid: 'Paid, ready to bake' }[s] || s) + ' (' + list.length + ')' }));

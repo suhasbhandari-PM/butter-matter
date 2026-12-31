@@ -24,6 +24,7 @@ function doGet() {
       about: { name: String(s['About name'] || ''), story: String(s['About story'] || ''), photo: String(s['About photo'] || '') },
       menu: readMenu_(ss),
       dates: openDates_(ss),
+      slots: slots_(s),
       areas: readAreas_(ss)
     });
   } catch (err) {
@@ -96,6 +97,7 @@ function placeOrder_(ss, input) {
   var pincode = String(input.pincode || '').replace(/\D/g, '');
   var notes = clean_(input.notes, 400);
   var date = String(input.date || '');
+  var slot = String(input.slot || '');
 
   if (!/^BM-\d{4}-[A-Z0-9]{4}$/.test(id)) return reject_('Please refresh the page and try again.');
 
@@ -120,6 +122,8 @@ function placeOrder_(ss, input) {
   var day = openDates_(ss, orders).filter(function (d) { return d.date === date; })[0];
   if (!day) return reject_('That delivery date is no longer open. Please pick another.', 'date');
   if (day.full) return reject_('That delivery date has just filled up. Please pick another.', 'date');
+  var slots = slots_(settings_(ss));
+  if (slots.length ? slots.indexOf(slot) < 0 : slot) return reject_(slot ? 'That time slot is no longer offered. Please pick another.' : 'Please pick a time slot.', 'slot');
 
   var menu = {};
   readMenu_(ss).forEach(function (m) { menu[m.id] = m; });
@@ -164,6 +168,7 @@ function placeOrder_(ss, input) {
     'Map pin': spot ? 'https://maps.google.com/?q=' + spot.lat + ',' + spot.lng : '',
     'Notes': text_(notes),
     'Delivery date': text_(date),
+    'Time slot': text_(slot),
     'Items': text_(lines.map(function (l) { return l.qty + ' x ' + l.name; }).join(', ')),
     'Items total': itemsTotal,
     'Approx delivery': fee === null ? '' : fee,
@@ -179,7 +184,7 @@ function placeOrder_(ss, input) {
 
   return {
     ok: true, id: id, itemsTotal: itemsTotal, fee: fee,
-    saved: { id: id, date: date, name: name, lines: lines, itemsTotal: itemsTotal, to: settings_(ss)['Alert email'] }
+    saved: { id: id, date: date + (slot ? ', ' + slot : ''), name: name, lines: lines, itemsTotal: itemsTotal, to: settings_(ss)['Alert email'] }
   };
 }
 
@@ -246,6 +251,12 @@ function openDates_(ss, orders) {
     out.push({ date: key, full: (used[key] || 0) >= limit });
   }
   return out;
+}
+
+/** The time slots customers can choose, as typed in Settings. None means the site doesn't ask. */
+function slots_(s) {
+  return String(s['Time slots'] || '').split(',').map(function (t) { return t.trim().slice(0, 40); })
+    .filter(function (t, i, all) { return t && all.indexOf(t) === i; });
 }
 
 function settings_(ss) {

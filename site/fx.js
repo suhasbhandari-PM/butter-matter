@@ -108,12 +108,14 @@ window.BMfx = (function () {
     function later(wait, fn) { // skipped if the page has moved on by then
       setTimeout(function () { if (box.getClientRects().length) fn(); }, at + wait);
     }
+    function cookies(sel, count) { // plop, plop
+      part(sel, [{ transform: 'translateY(-62px) rotate(-70deg)', opacity: 0, easing: DROP }, { transform: 'translateY(5px) scale(1.12,.86)', opacity: 1, offset: .62 }, { transform: 'translateY(-4px)', offset: .82 }, { transform: 'none' }], 400);
+      for (var i = 0; i < count; i++) squash(240 + i * 110, .07);
+      return 340 + count * 110;
+    }
     var play = {
-      date: function () { // three cookies plop in
-        part('.cookie', [{ transform: 'translateY(-62px) rotate(-70deg)', opacity: 0, easing: DROP }, { transform: 'translateY(5px) scale(1.12,.86)', opacity: 1, offset: .62 }, { transform: 'translateY(-4px)', offset: .82 }, { transform: 'none' }], 400);
-        [240, 350, 460].forEach(function (t) { squash(t, .07); });
-        return 560;
-      },
+      date: function () { return cookies('.cookie:not(.late)', 2); },
+      time: function () { return cookies('.late', 1); },
       name: function () { // the tag swings to a stop
         part('.tag', [{ transform: 'translate(30px,-22px) rotate(-60deg) scale(.5)', opacity: 0, easing: OUT }, { transform: 'rotate(34deg)', opacity: 1, offset: .35, easing: 'ease-in-out' }, { transform: 'rotate(-12deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'rotate(15deg)', offset: .8, easing: 'ease-in-out' }, { transform: 'rotate(7deg)' }], 720);
         squash(230, .05);

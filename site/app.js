@@ -2,7 +2,7 @@
 (function () {
   var cfg = window.BM_CONFIG || {};
   var $ = function (id) { return document.getElementById(id); };
-  var fx = window.BMfx;
+  var fx = window.BMfx, demo = window.BM_DEMO; // demo: see demo.js
   var MAX_QTY = 20, TIMEOUT = 15000;
   var data = null, busy = false, attempt = null;
   var store = {
@@ -47,6 +47,9 @@
     return p ? left + (left === 1 ? ' more digit needed.' : ' more digits needed.') : 'Enter your 10-digit WhatsApp number.';
   }
   function area() { var p = field('pincode'); return data.areas.filter(function (a) { return a.pin === p; })[0]; }
+  function chosenSlot() { var r = form.querySelector('[name=slot]:checked'); return r ? r.value : ''; }
+  function timeSlots() { return (data && data.slots) || []; }
+  function when(o) { return nice(o.date) + (o.slot ? ', ' + o.slot : ''); }
   function chosenDate() { var r = form.querySelector('[name=date]:checked'); return r ? r.value : ''; }
   function fits(m, d) { return (!m.from || d >= m.from) && (!m.to || d <= m.to); }
 
@@ -137,7 +140,7 @@
     lines().forEach(function (l) {
       $('cart-lines').appendChild(el('div', { 'class': 'line' }, [el('span', { text: l.m.name }), stepper(l.m), linePrice(l)]));
     });
-    renderDates(); renderTotals(); ticks();
+    renderDates(); renderSlots(); renderTotals(); ticks();
   }
 
   var shownPrices = {};
@@ -156,14 +159,22 @@
       var input = el('input', { type: 'radio', name: 'date', value: d.date, 'aria-label': nice(d.date, { weekday: 'long', day: 'numeric', month: 'long' }) + (d.full ? ', full' : off ? ', not available for your items' : '') });
       input.disabled = off; input.checked = !off && d.date === keep;
       box.appendChild(el('label', {}, [input, el('span', {}, [
-        el('i', { text: nice(d.date, { weekday: 'short' }), style: 'font-style:normal' }), el('b', { text: dateOf(d.date).getDate() }),
-        el('i', { text: d.full ? 'Full' : nice(d.date, { month: 'short' }), style: 'font-style:normal' })])]));
+        el('i', { text: d.full ? 'Full' : nice(d.date, { weekday: 'short' }), style: 'font-style:normal' }), el('b', { text: nice(d.date, { day: 'numeric', month: 'short' }) })])]));
     });
     if (!data.dates.some(function (d) { return !d.full; })) box.appendChild(el('p', { text: 'No open dates right now. Please check back soon.' }));
   }
 
   function cheer(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
   var shownTotals = {};
+  function renderSlots() {
+    var keep = chosenSlot() || (store.get('bm-form') || {}).slot, box = $('slots');
+    box.textContent = ''; $('slot-box').hidden = !timeSlots().length;
+    timeSlots().forEach(function (s) {
+      var input = el('input', { type: 'radio', name: 'slot', value: s });
+      input.checked = s === keep || timeSlots().length === 1;
+      box.appendChild(el('label', {}, [input, el('span', { text: s })]));
+    });
+  }
   function renderTotals() {
     var a = area(), known = a && a.active;
     $('pack-label').textContent = known ? 'Est. total' : 'Items total';
@@ -255,7 +266,7 @@
   }
   function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; if (text) $('notice').scrollIntoView({ block: 'center' }); }
   function saveForm() {
-    store.set('bm-form', { name: field('name'), phone: field('phone'), address: field('address'), pincode: field('pincode'), notes: field('notes'), date: chosenDate() });
+    store.set('bm-form', { name: field('name'), phone: field('phone'), address: field('address'), pincode: field('pincode'), notes: field('notes'), date: chosenDate(), slot: chosenSlot() });
   }
   form.addEventListener('input', function (e) {
     var n = e.target.name;
@@ -268,7 +279,7 @@
     if (n === 'pincode') {
       e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
       showPin(); renderTotals(); if (area() && area().active) fx.pop($('totals'), 1.03); }
-    if (n === 'date') { fx.buzz(); fx.pop(e.target.nextSibling, 1.14); }
+    if (n === 'date' || n === 'slot') { fx.buzz(); fx.pop(e.target.nextSibling, 1.14); }
     ticks();
     saveForm();
   });
@@ -320,6 +331,7 @@
     var a = area();
     return {
       date: chosenDate() ? '' : 'Pick a delivery date.',
+      slot: !timeSlots().length || chosenSlot() ? '' : 'Pick a time slot.',
       name: field('name').length > 1 ? '' : 'Enter your name.',
       phone: phoneProblem(true),
       address: field('address').length > 9 ? '' : 'Enter your flat or house number, street and a landmark.',
@@ -330,11 +342,11 @@
   function ticks() {
     var bad = problems();
     Object.keys(bad).forEach(function (k) {
-      var l = k === 'date' ? form.querySelector('legend') : form.querySelector('label[for=f-' + k + ']');
+      var l = k === 'date' ? form.querySelector('legend') : k === 'slot' ? $('slot-box').querySelector('legend') : form.querySelector('label[for=f-' + k + ']');
       l.classList.toggle('ok', !bad[k]);
     });
     var d = chosenDate();
-    cheer('date-note', d ? 'Fresh for you on ' + nice(d, { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : '');
+    cheer('date-note', d ? 'Fresh for you on ' + nice(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (chosenSlot() ? ', ' + chosenSlot() : '') + '.' : '');
     pack(bad);
   }
 
@@ -342,7 +354,7 @@
   var packed = null, target = null; // what the parcel shows, and what it should show
   function pack(bad) {
     var left = Object.keys(bad).filter(function (k) { return bad[k]; }).length;
-    var now = { date: !bad.date, name: !bad.name, phone: !bad.phone, address: !bad.address, pin: !bad.pincode, all: !left };
+    var now = { date: !bad.date, time: !bad.date && !bad.slot, name: !bad.name, phone: !bad.phone, address: !bad.address, pin: !bad.pincode, all: !left };
     if (now.name) $('box-initial').textContent = Array.from(field('name'))[0].toUpperCase();
     if (!busy) {
       $('submit').textContent = left ? left + (left === 1 ? ' thing left' : ' things left') : 'Order on WhatsApp';
@@ -380,8 +392,9 @@
     return !first;
   }
   function focusOn(name) {
-    var t = name === 'date' ? form.querySelector('[name=date]:not(:disabled)') : form.elements[name];
-    if (t && t.focus) { t.focus({ preventScroll: true }); (name === 'date' ? $('dates') : t).scrollIntoView({ block: 'center' }); }
+    var pick = name === 'date' || name === 'slot';
+    var t = pick ? form.querySelector('[name=' + name + ']:not(:disabled)') : form.elements[name];
+    if (t && t.focus) { t.focus({ preventScroll: true }); (pick ? $(name + 's') : t).scrollIntoView({ block: 'center' }); }
   }
 
   function newId(date) {
@@ -395,7 +408,7 @@
       lines().map(function (l) { return l.qty + ' x ' + l.m.name + ' - ' + rs(l.m.price * l.qty); }).join('\n') +
       '\n\nItems total: ' + rs(o.itemsTotal) +
       (o.fee === null ? '\nDelivery: to be confirmed' : '\nDelivery (approx.): ' + rs(o.fee) + '\n*Estimated total: ' + rs(o.itemsTotal + o.fee) + '*') +
-      '\n\nDelivery date: ' + nice(o.date) + '\nName: ' + o.name;
+      '\n\nDelivery: ' + when(o) + '\nName: ' + o.name;
     // The sheet may not have this order, so the message carries everything.
     if (unsaved) t += '\nPhone: +91 ' + o.phone + '\nAddress: ' + o.address + ', ' + o.pincode + (o.lat === null ? '' : '\nMap: https://maps.google.com/?q=' + o.lat + ',' + o.lng) + (o.notes ? '\nNotes: ' + o.notes : '') + '\n\n(Please verify the total: the website could not confirm it was saved.)';
     return t;
@@ -403,6 +416,7 @@
 
   /* text/plain avoids a CORS preflight, which Apps Script cannot answer. */
   function send(url, body) {
+    if (demo) return demo(body);
     var c = new AbortController(), timer = setTimeout(function () { c.abort(); }, TIMEOUT);
     return fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal })
       .then(function (r) { return r.json(); })
@@ -410,7 +424,7 @@
   }
 
   function finish(o, unsaved) {
-    var link = waLink(message(o, unsaved));
+    var link = waLink((demo ? '[DEMO, not a real order]\n\n' : '') + message(o, unsaved));
     store.set('bm-done', { id: o.id, link: link, name: o.name.split(/\s+/)[0] });
     setPin(null); showPin(); say('Optional. Helps the courier find you. Only used to deliver this order.'); // ask afresh for each order
     cart = {}; attempt = null; store.set('bm-cart', cart);
@@ -441,7 +455,7 @@
   function submit(retried) {
     var a = area(), o = {
       items: lines().map(function (l) { return { id: l.m.id, qty: l.qty }; }),
-      date: chosenDate(), name: field('name'), phone: phone(), address: field('address'), pincode: field('pincode'),
+      date: chosenDate(), slot: chosenSlot(), name: field('name'), phone: phone(), address: field('address'), pincode: field('pincode'),
       notes: field('notes'), itemsTotal: itemsTotal(), fee: a ? a.fee : null, website: form.elements.website.value,
       lat: pin ? pin.lat : null, lng: pin ? pin.lng : null
     };
@@ -461,8 +475,8 @@
         return notice('Our prices were just updated, so your total has changed. Please check it above, then tap Order on WhatsApp again.');
       }
       if (r.code === 'rejected') {
-        if (r.field === 'date' || r.field === 'pincode') { fail(r.field, r.message); focusOn(r.field); } else notice(r.message);
-        if (r.field === 'date' || r.field === 'items') refresh();
+        if (r.field === 'date' || r.field === 'slot' || r.field === 'pincode') { fail(r.field, r.message); focusOn(r.field); } else notice(r.message);
+        if (r.field === 'date' || r.field === 'slot' || r.field === 'items') refresh();
         return;
       }
       finish(o, true);
@@ -501,7 +515,8 @@
   if (state === 'done') showDone();
   else if (location.hash === '#about') { state = 'about'; view('about'); }
   header();
-  (cfg.api ? send(cfg.api) : Promise.reject()).then(function (r) {
+  if (demo) document.querySelectorAll('.demo, .demo-note').forEach(function (n) { n.hidden = false; });
+  (cfg.api || demo ? send(cfg.api) : Promise.reject()).then(function (r) {
     use(r);
     about();
     ticksLater();
