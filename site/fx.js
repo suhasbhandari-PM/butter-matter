@@ -2,7 +2,6 @@
    and everything switches off for visitors who ask for reduced motion. */
 window.BMfx = (function () {
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
-  var BOUNCE = 'cubic-bezier(.3,1.7,.5,1)';
 
   function buzz(ms) { try { if (!calm && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
 
@@ -71,16 +70,41 @@ window.BMfx = (function () {
     pop(el, 1.1);
   }
 
-  /* Cards bob up as they scroll into view. They are never hidden, so nothing is lost if this doesn't run. */
+  /* Cards leap in as they scroll into view: the card first, then its picture, then its button.
+     Each does it once. They can be tapped the whole time. */
+  function leap(card, i) {
+    var tilt = i % 2 ? 1 : -1, wait = i * 90;
+    card.animate([
+      { transform: 'translateY(110px) scale(.7) rotate(' + 7 * tilt + 'deg)', opacity: 0, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { transform: 'translateY(-16px) scale(1.05) rotate(' + -2 * tilt + 'deg)', opacity: 1, offset: .48, easing: 'ease-in-out' },
+      { transform: 'translateY(6px) scale(.98) rotate(' + .7 * tilt + 'deg)', offset: .75, easing: 'ease-in-out' },
+      { transform: 'none' }
+    ], { duration: 620, delay: wait, fill: 'backwards' });
+    var pic = card.querySelector('.pic'), button = card.querySelector('.add, .step');
+    if (pic) {
+      pic.animate([
+        { transform: 'scale(.2) rotate(' + 50 * tilt + 'deg)', easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { transform: 'scale(1.2) rotate(' + -9 * tilt + 'deg)', offset: .5, easing: 'ease-in-out' },
+        { transform: 'scale(.95) rotate(' + 3 * tilt + 'deg)', offset: .76, easing: 'ease-in-out' },
+        { transform: 'none' }
+      ], { duration: 640, delay: wait + 130, fill: 'backwards' });
+      setTimeout(function () { if (pic.getClientRects().length) burstFrom(pic, 10); }, wait + 330);
+    }
+    if (button) button.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.22)', offset: .5 }, { transform: 'none' }], { duration: 380, delay: wait + 380, easing: 'ease-out', fill: 'backwards' });
+  }
   function arrive(nodes) {
     if (calm || !window.IntersectionObserver) return;
     var seen = new IntersectionObserver(function (list) {
       list.filter(function (e) { return e.isIntersecting; }).forEach(function (e, i) {
         seen.unobserve(e.target);
-        e.target.animate([{ transform: 'translateY(38px) rotate(' + (i % 2 ? 1.2 : -1.2) + 'deg)' }, { transform: 'none' }], { duration: 480, delay: i * 70, easing: BOUNCE, fill: 'backwards' });
+        e.target.classList.remove('fx-wait');
+        leap(e.target, i);
       });
-    }, { threshold: .05 });
-    nodes.forEach(function (n) { seen.observe(n); });
+    }, { threshold: .22 }); // enough of the card on screen for the leap to be seen
+    nodes.forEach(function (n) {
+      if (n.getBoundingClientRect().top > innerHeight) n.classList.add('fx-wait'); // only ever hidden while off screen
+      seen.observe(n);
+    });
   }
 
   function hop(nodes) {
