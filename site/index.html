@@ -100,27 +100,28 @@
     <h1 tabindex="-1">your order</h1>
     <div id="cart-lines"></div>
     <form id="form" novalidate>
+      <p class="hint"><span class="req">*</span> Required</p>
       <fieldset>
-        <legend>Delivery date</legend>
+        <legend>Delivery date <span class="req" aria-hidden="true">*</span><span class="sr"> (required)</span></legend>
         <div id="dates" class="dates"></div>
         <p class="error" id="err-date"></p>
       </fieldset>
-      <label for="f-name">Name</label>
-      <input id="f-name" name="name" autocomplete="name" maxlength="80" aria-describedby="err-name">
+      <label for="f-name">Name <span class="req" aria-hidden="true">*</span></label>
+      <input id="f-name" name="name" aria-required="true" autocomplete="name" maxlength="80" aria-describedby="err-name">
       <p class="error" id="err-name"></p>
-      <label for="f-phone">WhatsApp number</label>
-      <div class="phone"><span id="cc">+91</span><input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="cc err-phone"></div>
+      <label for="f-phone">WhatsApp number <span class="req" aria-hidden="true">*</span></label>
+      <div class="phone"><span id="cc">+91</span><input id="f-phone" name="phone" aria-required="true" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="cc err-phone"></div>
       <p class="error" id="err-phone"></p>
       <div class="where">
         <button type="button" class="locate" id="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C7 16 5 13 5 9.5a7 7 0 0 1 14 0C19 13 17 16 12 22Z" fill="#f3c85b" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg><span>Use my current location</span></button>
         <div id="pin" class="pin" hidden><span id="pin-text"></span><button type="button" class="plain" id="unpin">Remove</button></div>
         <p class="hint" id="locate-msg" role="status">Optional. Helps the courier find you. Only used to deliver this order.</p>
       </div>
-      <label for="f-address">Flat, house no., street and landmark</label>
-      <textarea id="f-address" name="address" rows="3" autocomplete="street-address" maxlength="400" aria-describedby="err-address"></textarea>
+      <label for="f-address">Flat, house no., street and landmark <span class="req" aria-hidden="true">*</span></label>
+      <textarea id="f-address" name="address" aria-required="true" rows="3" autocomplete="street-address" maxlength="400" aria-describedby="err-address"></textarea>
       <p class="error" id="err-address"></p>
-      <label for="f-pincode">Pincode</label>
-      <input id="f-pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" aria-describedby="err-pincode area-name">
+      <label for="f-pincode">Pincode <span class="req" aria-hidden="true">*</span></label>
+      <input id="f-pincode" name="pincode" aria-required="true" inputmode="numeric" autocomplete="postal-code" maxlength="6" aria-describedby="err-pincode area-name">
       <p class="hint" id="area-name"></p>
       <p class="error" id="err-pincode"></p>
       <label for="f-notes">Notes <span class="hint">(optional)</span></label>

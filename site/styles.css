@@ -109,6 +109,9 @@ textarea{resize:vertical;display:block}
 [aria-invalid=true]{border-color:#a32d1c;border-width:2px}
 .error{color:#a32d1c;font-size:15px;font-weight:500}
 .error:not(:empty),#area-name:not(:empty){margin-top:6px}
+form>.hint:first-child{margin-bottom:16px}
+.req{color:#a32d1c;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dates{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:4px 20px 8px;position:relative}
 .dates label{flex:none;position:relative}
 .dates input{position:absolute;opacity:0;inset:0;height:100%;min-height:0}
