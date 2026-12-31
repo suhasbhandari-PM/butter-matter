@@ -72,8 +72,8 @@ window.BMfx = (function () {
 
   /* Cards leap in as they scroll into view: the card first, then its picture, then its button.
      Each does it once. They can be tapped the whole time. */
-  function leap(card, i) {
-    var tilt = i % 2 ? 1 : -1, wait = i * 90;
+  function leap(card, i, wait) {
+    var tilt = i % 2 ? 1 : -1;
     card.animate([
       { transform: 'translateY(110px) scale(.7) rotate(' + 7 * tilt + 'deg)', opacity: 0, easing: 'cubic-bezier(.2,.7,.3,1)' },
       { transform: 'translateY(-16px) scale(1.05) rotate(' + -2 * tilt + 'deg)', opacity: 1, offset: .48, easing: 'ease-in-out' },
@@ -94,13 +94,21 @@ window.BMfx = (function () {
   }
   function arrive(nodes) {
     if (calm || !window.IntersectionObserver) return;
+    var first = true, free = 0; // free: when the next card may start
     var seen = new IntersectionObserver(function (list) {
-      list.filter(function (e) { return e.isIntersecting; }).forEach(function (e, i) {
+      // On opening, every card on screen takes part, even one just peeking in. After that, wait until enough of it shows.
+      var ready = list.filter(function (e) { return e.isIntersecting && (first || e.intersectionRatio >= .22); });
+      // On opening they go one by one, each starting as the last one lands. Many cards (a wide screen) share about 1.6s.
+      var gap = first ? Math.min(340, 1600 / ready.length) : 90, now = performance.now();
+      first = false;
+      ready.forEach(function (e) {
         seen.unobserve(e.target);
         e.target.classList.remove('fx-wait');
-        leap(e.target, i);
+        var start = Math.max(now, free);
+        free = start + gap;
+        leap(e.target, nodes.indexOf(e.target), start - now);
       });
-    }, { threshold: .22 }); // enough of the card on screen for the leap to be seen
+    }, { threshold: [0, .22] });
     nodes.forEach(function (n) {
       if (n.getBoundingClientRect().top > innerHeight) n.classList.add('fx-wait'); // only ever hidden while off screen
       seen.observe(n);
