@@ -68,5 +68,8 @@ Placeholder photos: CC0 (public domain) from rawpixel, image pages 5926269, 6026
 
 Fonts: Fraunces and DM Sans, both under the SIL Open Font License.
 
+## Changing the site's code
+After changing `styles.css` or a `.js` file in `site/` (not `config.js`), run `node tests/stamp.js`, then `node tests/run.js`. The first makes sure visitors get the new version straight away.
+
 ## The demo on GitHub Pages
 https://suhasbhandari-pm.github.io/butter-matter/ always runs as a demo: a sample menu from `site/demo.js`, and orders that are never saved. WhatsApp still opens to the number in `site/config.js`, with the message marked `[DEMO, not a real order]`. The real site goes on Cloudflare Pages, where the demo switches itself off. **Replay** starts it again from the opening animation. To see the demo on this computer, add `?demo` to the preview address.

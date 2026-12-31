@@ -90,6 +90,7 @@ test('menu groups reach the site and studio, and an older sheet without them sti
   assert.deepEqual([...new Set(w.get().menu.map(m => m.group))], ['Cookies', 'Boxes and gifts']); assert.equal(w.studio.getState().menu[0].group, 'Cookies');
   w.sheets.Menu.d.forEach(r => r.pop()); assert.equal(w.get().menu[0].group, ''); assert(w.post(w.order()).ok); w.studio.setup(); assert(w.sheets.Menu.d[0].includes('Group'));
 });
+test('file versions in index.html are current (if not: node tests/stamp.js)', () => assert(require('./stamp').current()));
 test('about page text comes from the sheet', w => { w.set('Settings', 'About name', 'Value', 'Asha'); assert.equal(w.get().about.name, 'Asha'); assert.match(w.get().about.story, /SAMPLE/); });
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

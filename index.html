@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Butter Matter Bake Studio</title>
 <!-- GitHub Pages opens this folder first. The website itself is in site/. -->
-<script>location.replace('site/' + location.search + location.hash);</script>
+<script>location.replace('site/?fresh=' + Date.now() + location.hash);</script> <!-- the number makes browsers fetch the newest page -->
 <meta http-equiv="refresh" content="1; url=site/">
 </head>
 <body><a href="site/">Open the Butter Matter website</a></body>

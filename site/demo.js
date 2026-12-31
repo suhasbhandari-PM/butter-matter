@@ -4,6 +4,8 @@
   var here = location.hostname, local = here === 'localhost' || here === '127.0.0.1';
   if (!/\.github\.io$/.test(here) && !(local && /[?&]demo\b/.test(location.search))) return;
 
+  if (/^\?fresh=\d+$/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); // tidy the address again
+
   var robots = document.createElement('meta');
   robots.name = 'robots'; robots.content = 'noindex'; // keep sample prices out of search results
   document.head.appendChild(robots);
