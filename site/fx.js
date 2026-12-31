@@ -156,7 +156,7 @@ window.BMfx = (function () {
             { transform: 'translateY(26px) scale(.3)', opacity: 0, easing: OUT }, { transform: 'translateY(-5px) scale(1.12) rotate(-4deg)', opacity: 1, offset: .1 }, { transform: 'rotate(-2deg)', opacity: 1, offset: .17 },
             { transform: 'rotate(-2deg)', opacity: 1, offset: .9 }, { transform: 'translateY(8px) scale(.9)', opacity: 0 }
           ], { duration: 2400 });
-          pop(button, 1.13); // its shine and pulse are in the css
+          pop(button, 1.13); // its shine is in the css
         });
         return 1700;
       }
@@ -179,9 +179,6 @@ window.BMfx = (function () {
       { transform: 'scale(.96) rotate(1deg)', transformOrigin: '92% 50%', offset: .8, easing: 'ease-in-out' },
       { transform: 'none', transformOrigin: '92% 50%' }
     ], { duration: 950 });
-    button.animate([
-      { boxShadow: '0 0 0 0 rgba(27,122,75,.75)' }, { boxShadow: '0 0 0 30px rgba(27,122,75,0)' }
-    ], { duration: 620, delay: 210, easing: 'ease-out' });
     setTimeout(function () {
       if (!button.getClientRects().length || button.classList.contains('todo')) return;
       buzz([18, 40, 30]);
