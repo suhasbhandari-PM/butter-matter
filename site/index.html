@@ -15,14 +15,22 @@
 <link rel="stylesheet" href="styles.css">
 <script>
   // Decide before first paint, so the page never flashes ahead of the splash.
-  // It plays for a new tab, a refresh, or a return after 30 minutes away, but never in the middle of an order.
+  // It plays for a new tab, a hard refresh, or a return after 30 minutes away, but never in the middle of an order.
   (function () {
     var KEY = 'bm-last-seen', last = 0;
     function seen() { try { sessionStorage.setItem(KEY, Date.now()); } catch (e) {} }
     try { last = +sessionStorage.getItem(KEY) || 0; } catch (e) {}
     var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    // A hard refresh bypasses the service worker, so a page that normally has one suddenly doesn't.
+    var sw = navigator.serviceWorker, ready = false;
+    try { ready = localStorage.getItem('bm-sw') === '1'; } catch (e) {}
+    var hard = nav && nav.type === 'reload' && sw && ready && !sw.controller;
+    if (sw) {
+      sw.register('sw.js').catch(function () {});
+      sw.ready.then(function () { try { localStorage.setItem('bm-sw', '1'); } catch (e) {} });
+    }
     var ordering = (history.state || {}).view; // set while in checkout or on the "press send" page
-    if (!ordering && ((nav && nav.type === 'reload') || Date.now() - last > 30 * 60000)) document.documentElement.className = 'splashing';
+    if (!ordering && (hard || Date.now() - last > 30 * 60000)) document.documentElement.className = 'splashing';
     seen();
     var away = 0;
     document.addEventListener('visibilitychange', function () {
