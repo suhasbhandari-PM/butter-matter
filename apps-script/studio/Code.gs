@@ -123,9 +123,11 @@ function setStatus(id, status, finalFee, force) {
       }).length;
       if (others >= limit_(s) && !force) return { warning: 'You already have ' + others + ' orders for this date (limit ' + limit_(s) + '). Confirm anyway?' };
       changes['Final delivery'] = Number(finalFee);
-      changes['Final total'] = Number(row['Items total']) + Number(finalFee);
+      var items = order_(ss, row).itemsTotal;
+      if (!(items > 0)) throw new Error('Fill in "Items total" for this order in the Sheet first');
+      changes['Final total'] = items + Number(finalFee);
     }
-    if (status === 'Paid' && row['Final total'] === '') throw new Error('Confirm the order with a final delivery fee first');
+    if (status === 'Paid' && order_(ss, row).finalTotal === null) throw new Error('Confirm the order with a final delivery fee first');
     update_(t, row, changes);
     return { state: getState() };
   });
@@ -167,21 +169,35 @@ function locked_(fn) {
 function order_(ss, r) {
   var lines = [];
   try { lines = JSON.parse(r['Items data']); } catch (err) { /* a row typed by hand: Items text is still shown */ }
+  var items = money_(r['Items total']);
+  if (items === null) items = lines.reduce(function (sum, l) { return sum + l.price * l.qty; }, 0);
+  var finalFee = money_(r['Final delivery']), finalTotal = money_(r['Final total']);
+  var problem = ['Items total', 'Approx delivery', 'Final delivery', 'Final total'].map(function (h) {
+    if (r[h] === undefined) return 'The Orders tab has no "' + h + '" column.';
+    return String(r[h]).trim() !== '' && money_(r[h]) === null ? '"' + h + '" in the Sheet says "' + String(r[h]).slice(0, 30) + '", which is not an amount.' : '';
+  }).filter(String).join(' ');
   return {
     id: String(r['ID']), created: String(r['Created']), status: String(r['Status']), name: String(r['Name']),
     phone: String(r['Phone']).replace(/\D/g, '').slice(-10), address: String(r['Address']), pincode: String(r['Pincode']),
     map: /^https:\/\/maps\.google\.com\/\?q=[\d.,-]+$/.test(r['Map pin']) ? r['Map pin'] : '',
     notes: String(r['Notes']), date: day_(ss, r['Delivery date']), slot: String(r['Time slot'] || ''), items: String(r['Items']), lines: lines,
-    itemsTotal: Number(r['Items total']), approxFee: r['Approx delivery'] === '' ? null : Number(r['Approx delivery']),
-    finalFee: r['Final delivery'] === '' ? null : Number(r['Final delivery']),
-    finalTotal: r['Final total'] === '' ? null : Number(r['Final total']), reminded: stamp_(ss, r['Reminder sent'])
+    itemsTotal: items, approxFee: money_(r['Approx delivery']), finalFee: finalFee,
+    finalTotal: finalTotal === null && finalFee !== null ? items + finalFee : finalTotal,
+    problem: problem, reminded: stamp_(ss, r['Reminder sent'])
   };
+}
+
+/** An amount from the sheet. Accepts 170, "170", "₹1,170" and "Rs 170". Anything else, or nothing, is null. */
+function money_(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  var t = String(v === undefined || v === null ? '' : v).replace(/^\s*(₹|rs\.?|inr)/i, '').replace(/[,\s]/g, '');
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
 }
 
 function table_(ss, name) {
   var sheet = ss.getSheetByName(name);
   var values = sheet.getDataRange().getValues();
-  var headers = values.shift();
+  var headers = values.shift().map(function (h) { return String(h).trim(); }); // a stray space shouldn't hide a column
   var rows = [];
   values.forEach(function (row, i) {
     if (row[0] === '') return;
@@ -200,6 +216,9 @@ function find_(t, id) {
 
 function update_(t, row, changes) {
   if (t.headers.indexOf('Last updated') >= 0) changes['Last updated'] = "'" + now_();
+  Object.keys(changes).forEach(function (h) { // check first, so nothing is half saved
+    if (t.headers.indexOf(h) < 0) throw new Error('The Sheet has no "' + h + '" column. Run setup in Apps Script to add it.');
+  });
   Object.keys(changes).forEach(function (h) {
     t.sheet.getRange(row._row, t.headers.indexOf(h) + 1, 1, 1).setValues([[changes[h]]]);
   });

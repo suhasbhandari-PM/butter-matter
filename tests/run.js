@@ -105,5 +105,17 @@ test('menu groups reach the site and studio, and an older sheet without them sti
 });
 test('file versions in index.html are current (if not: node tests/stamp.js)', () => assert(require('./stamp').current()));
 test('about page text comes from the sheet', w => { w.set('Settings', 'About name', 'Value', 'Asha'); assert.equal(w.get().about.name, 'Asha'); assert.match(w.get().about.story, /SAMPLE/); });
+test('amounts in the Sheet that are not plain numbers never show as NaN', w => {
+  const set = (h, v) => { const s = w.sheets.Orders.d; s[1][s[0].indexOf(h)] = v; }, get = () => w.studio.getState().orders[0];
+  w.post(w.order()); assert.equal(get().finalTotal, null); assert.equal(get().problem, '');
+  set('Final total', '₹1,280'); assert.equal(get().finalTotal, 1280); assert.equal(get().problem, '');
+  set('Final total', 'tbc'); assert.equal(get().finalTotal, null); assert.match(get().problem, /Final total.*tbc/);
+  set('Final total', ' '); assert.equal(get().finalTotal, null); assert.equal(get().problem, '');
+  set('Items total', '₹200'); w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 90); assert.equal(get().finalTotal, 290);
+  const head = w.sheets.Orders.d[0], i = head.indexOf('Final total');
+  head[i] = 'Final total '; assert.equal(get().finalTotal, 290);
+  head[i] = 'Total'; assert.equal(get().finalTotal, 290); assert.match(get().problem, /no "Final total" column/);
+  assert.throws(() => w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 50), /no "Final total" column/); assert.equal(get().finalFee, 90);
+});
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');
