@@ -38,6 +38,11 @@ button:disabled{opacity:.5}
 details{margin-top:6px;font-size:15px}summary{cursor:pointer;padding:10px 0 6px}
 details select{width:100%}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--brown);color:#fff;padding:14px;border-radius:12px;z-index:3}
+/* buttons that open WhatsApp */
+.order .acts .btn.wa,.more .btn.wa{display:flex;align-items:center;justify-content:center;gap:8px;border-color:#1b7a4b;color:#14613b}
+.card .btn.wa.primary{background:#1b7a4b;color:#fff}
+.wa svg{flex:none;width:21px;height:21px;fill:currentColor}
+.busy .btn{opacity:.5;pointer-events:none}
 /* orders */
 .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
 .stages button{min-width:0;min-height:58px;padding:6px 1px;border:1.5px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.2;white-space:nowrap}
@@ -53,7 +58,7 @@ details select{width:100%}
 .order .line{display:block;margin-top:2px}
 .order .note{display:block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--blue);font-size:15px}
 .order .acts{margin:0;padding:0 12px 12px;display:flex;flex-wrap:wrap}
-.order .acts>*{flex:1 1 130px}.order .acts .fee,.order .acts p{flex-basis:100%;margin:0}
+.order .acts>*{flex:1 1 auto}.order .acts .fee,.order .acts p{flex-basis:100%;margin:0}
 [aria-expanded=true] .items{display:none}
 .items{display:grid;gap:5px;margin:8px 0 6px}
 .it{display:flex;align-items:center;gap:10px;line-height:1.3}
@@ -114,7 +119,8 @@ function dayName(d) {
   return d === new Date(Date.UTC(t[0], t[1] - 1, t[2] + 1)).toISOString().slice(0, 10) ? 'Tomorrow, ' + nice(d).replace(/^\w+,? /, '') : nice(d);
 }
 function when(o) { return nice(o.date) + (o.slot ? ', ' + o.slot : ''); }
-function say(t) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); timer = setTimeout(function () { msg.hidden = true; }, 4000); }
+function say(t, stay) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); if (!stay) timer = setTimeout(function () { msg.hidden = true; }, 4000); }
+msg.onclick = function () { msg.hidden = true; };
 
 /* Google drops empty values on the way here, so "no final total yet" arrives as missing. Put the blanks back. */
 function tidy(s) {
@@ -122,13 +128,13 @@ function tidy(s) {
   return s;
 }
 
-function call(name, args, done) {
+function call(name, args, done, failed) {
   if (busy) return;
   busy = true; document.body.className = 'busy'; document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
   var end = function () { busy = false; document.body.className = ''; document.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); };
   var run = google.script.run
     .withSuccessHandler(function (r) { end(); if (r && r.state) { state = tidy(r.state); draw(); } if (done) done(r); })
-    .withFailureHandler(function (e) { end(); say(e.message || 'That did not save. Please try again.'); });
+    .withFailureHandler(function (e) { end(); if (failed) failed(e); else say(e.message || 'That did not save. Please try again.'); });
   run[name].apply(run, args);
 }
 function load() { call('getState', [], function (s) { state = tidy(s); draw(); }); }
@@ -140,8 +146,15 @@ function move(o, status, fee, force) {
   });
 }
 function wa(o, text) { return 'https://wa.me/91' + o.phone + '?text=' + encodeURIComponent(text); }
+var WA_LOGO = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z';
 function link(label, href, cls, on) {
-  var a = el('a', { href: href, target: '_blank', rel: 'noopener', 'class': 'btn ' + (cls || ''), text: label });
+  var chat = /^https:\/\/wa\.me\//.test(href);
+  var a = el('a', { href: href, target: '_blank', rel: 'noopener', 'class': 'btn ' + (chat ? 'wa ' : '') + (cls || '') }, [el('span', { text: label })]);
+  if (chat) {
+    var NS = 'http://www.w3.org/2000/svg', logo = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    logo.setAttribute('viewBox', '0 0 24 24'); logo.setAttribute('aria-hidden', 'true'); p.setAttribute('d', WA_LOGO);
+    logo.appendChild(p); a.insertBefore(logo, a.firstChild);
+  }
   if (on) a.addEventListener('click', on);
   return a;
 }
@@ -151,11 +164,12 @@ function reminderText(o) {
     '\nItems total: ' + rs(o.itemsTotal) + '\nDelivery: ' + when(o) +
     '\n\nReply YES to confirm it is yours. If you did not place this order, please ignore this message.';
 }
-function payText(o) {
+function payText(o, fee) {
+  var finalFee = fee === undefined ? o.finalFee : fee, total = fee === undefined ? o.finalTotal : o.itemsTotal + fee;
   var by = new Date(Date.now() + state.settings.payBy * 3600000)
     .toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   return 'Hi ' + o.name + ', your order is confirmed!\n\n*' + o.id + '*\n' + lineText(o) + '\n\nItems: ' + rs(o.itemsTotal) +
-    '\nDelivery fee: ' + rs(o.finalFee) + '\n*Total to pay: ' + rs(o.finalTotal) + '*\nDelivery: ' + when(o) +
+    '\nDelivery fee: ' + rs(finalFee) + '\n*Total to pay: ' + rs(total) + '*\nDelivery: ' + when(o) +
     '\n\nUPI ID: ' + state.settings.upi + (state.settings.upiName ? '\nName: ' + state.settings.upiName : '') +
     '\nPlease add ' + o.id + ' as the payment note and pay by ' + by + '. We start baking once payment arrives.';
 }
@@ -163,7 +177,7 @@ function payText(o) {
 /* The five steps of an open order. Tiles, sections and the next button all follow this. */
 var STAGES = [
   { status: 'Awaiting WhatsApp', tile: 'New', title: 'New', hint: 'Look for their WhatsApp message' },
-  { status: 'Message received', tile: 'Confirm', title: 'To confirm', hint: 'Set the delivery fee' },
+  { status: 'Message received', tile: 'Confirm', title: 'To confirm', hint: 'Set the fee and send payment details' },
   { status: 'Confirmed', tile: 'Payment', title: 'Waiting for payment', hint: 'Check your bank or UPI app' },
   { status: 'Paid', tile: 'Bake', title: 'To bake', hint: 'Paid. Bake, then book the courier' },
   { status: 'Dispatched', tile: 'Sent', title: 'On the way', hint: '' }
@@ -189,6 +203,38 @@ function itemRows(o, prices) {
   });
 }
 
+/* Confirms the order and opens WhatsApp with the payment message, in one tap. WhatsApp has to open during the tap,
+   before Google has saved, so everything that can go wrong is checked first and a failed save is hard to miss. */
+var pending = null;
+function notSaved(o, why) { say(o.id + ' was NOT confirmed, so please don\'t send the payment message yet. ' + (why || 'Check your connection and try again.'), true); }
+function confirmAndSend(o, input, e) {
+  var fee = Number(input.value), stop = function (why) { e.preventDefault(); if (why) say(why); };
+  if (busy) return stop('Still saving. Please try again in a moment.');
+  if (input.value.trim() === '' || !(fee >= 0)) { input.focus(); return stop('Enter the final delivery fee'); }
+  if (!(o.itemsTotal > 0)) return stop('Fill in "Items total" for this order in the Sheet first');
+  var others = state.orders.filter(function (x) { return x.id !== o.id && x.date === o.date && ['Confirmed', 'Paid', 'Dispatched', 'Delivered'].indexOf(x.status) >= 0; }).length;
+  if (others >= state.settings.limit && !confirm('You already have ' + others + ' orders for this date (limit ' + state.settings.limit + '). Confirm anyway?')) return stop();
+  e.currentTarget.href = wa(o, payText(o, fee));
+  pending = o;
+  call('setStatus', [o.id, 'Confirmed', fee, true],
+    function () { pending = null; say(o.id + ' confirmed. Press send in WhatsApp.'); },
+    function (err) { pending = null; notSaved(o, err && err.message); });
+}
+/* The phone may pause this page while WhatsApp is open and lose Google's answer. Back here, look again. */
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !pending) return;
+  var o = pending;
+  setTimeout(function () {
+    if (pending !== o) return;
+    pending = null; busy = false;
+    call('getState', [], function (s) {
+      state = tidy(s); draw();
+      var now = state.orders.filter(function (x) { return x.id === o.id; })[0];
+      if (now && now.status === 'Message received') notSaved(o);
+    }, function () { say('Could not check whether ' + o.id + ' was saved. Tap refresh.', true); });
+  }, 6000);
+});
+
 /* The next thing to do for this order */
 function actions(o) {
   var acts = el('div', { 'class': 'acts' });
@@ -197,7 +243,7 @@ function actions(o) {
   if (o.status === 'Awaiting WhatsApp') {
     act('Message received', function () { move(o, 'Message received'); }, true);
     if (o.reminded) acts.appendChild(el('p', { 'class': 'muted', text: 'Reminder opened ' + o.reminded + '. No reply? Cancel it in the details.' }));
-    else acts.appendChild(link('Send reminder', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
+    else acts.appendChild(link('Send reminder on WhatsApp', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
   }
   if (o.status === 'Message received') {
     var input = el('input', { type: 'number', inputmode: 'numeric', min: '0', id: 'fee-' + o.id, value: o.approxFee === null ? '' : o.approxFee });
@@ -205,12 +251,19 @@ function actions(o) {
     var show = function () { total.textContent = input.value === '' ? '' : 'Total ' + rs(o.itemsTotal + Number(input.value)); };
     input.oninput = show; show();
     acts.appendChild(el('div', { 'class': 'fee' }, [el('label', { 'for': 'fee-' + o.id, text: 'Final delivery fee (₹)' }), input, total]));
-    act('Confirm order', function () { if (input.value === '') return say('Enter the final delivery fee'); move(o, 'Confirmed', Number(input.value)); }, true);
+    if (state.settings.upi) {
+      var go = link('Confirm and send payment details', wa(o, ''), 'primary');
+      go.addEventListener('click', function (e) { confirmAndSend(o, input, e); });
+      acts.appendChild(go);
+    } else {
+      acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the Sheet, then refresh, to send payment details as you confirm.' }));
+      act('Confirm without sending', function () { if (input.value === '') return say('Enter the final delivery fee'); move(o, 'Confirmed', Number(input.value)); });
+    }
   }
   if (o.status === 'Confirmed') {
-    if (state.settings.upi) acts.appendChild(link('Send payment details', wa(o, payText(o)), 'primary'));
-    else acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the Sheet to send payment details.' }));
-    act('Mark paid', function () { if (confirm('Have you seen ' + rs(o.finalTotal) + ' arrive in your bank or UPI app? A screenshot is not enough.')) move(o, 'Paid'); });
+    if (!state.settings.upi) acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the Sheet to send payment details.' }));
+    act('Mark paid', function () { if (confirm('Have you seen ' + rs(o.finalTotal) + ' arrive in your bank or UPI app? A screenshot is not enough.')) move(o, 'Paid'); }, true);
+    if (state.settings.upi) acts.appendChild(link('Send details again', wa(o, payText(o))));
   }
   if (o.status === 'Paid') act('Mark dispatched', function () { move(o, 'Dispatched'); }, true);
   if (o.status === 'Dispatched') act('Mark delivered', function () { move(o, 'Delivered'); }, true);

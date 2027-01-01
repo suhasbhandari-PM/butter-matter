@@ -193,6 +193,14 @@ legend.ok::after,form>label.ok::after{content:'✓';display:inline-grid;place-it
 #ready::after{content:"";position:absolute;left:26px;bottom:-8px;width:10px;height:10px;background:var(--cream);border:solid var(--logo-brown);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .pack .primary{position:relative;overflow:hidden;transition:transform .22s cubic-bezier(.3,1.7,.5,1),background-color .3s,color .3s}
 .pack .primary::after{content:"";position:absolute;inset:-10px auto -10px 0;width:34px;background:var(--butter);opacity:.55;transform:translateX(-80px) skewX(-20deg)}
+/* The official WhatsApp logo, in the text colour, on every button that opens WhatsApp */
+.primary.wa:not(.todo):not(.busy),.help:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px}
+.primary.wa:not(.todo):not(.busy)::before,.help::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:url(images/whatsapp.svg) center/contain no-repeat;mask:url(images/whatsapp.svg) center/contain no-repeat}
+.pack .primary.wa:not(.todo):not(.busy){gap:7px;padding-left:12px;padding-right:13px}
+.sum-up span{white-space:nowrap}
+@media(max-width:400px){.pack .primary.wa:not(.todo):not(.busy){font-size:15px}.pack .primary.wa:not(.todo):not(.busy)::before{width:20px;height:20px}}
+@media(max-width:380px){.pack .primary.wa:not(.todo):not(.busy){max-width:150px;text-align:left}}
+@media(max-width:350px){.help.help{padding-left:14px;padding-right:14px;font-size:15px}}
 /* Ready to order: a shine that keeps coming back. It starts the moment the last field is done. */
 .pack .primary.wa:not(.todo):not(.busy)::after{background:#fff;opacity:.38;animation:shine 3.6s 1.4s ease-in-out infinite}
 @keyframes shine{0%{transform:translateX(-80px) skewX(-20deg)}24%,100%{transform:translateX(340px) skewX(-20deg)}}
