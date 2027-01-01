@@ -117,5 +117,8 @@ test('amounts in the Sheet that are not plain numbers never show as NaN', w => {
   head[i] = 'Total'; assert.equal(get().finalTotal, 290); assert.match(get().problem, /no "Final total" column/);
   assert.throws(() => w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 50), /no "Final total" column/); assert.equal(get().finalFee, 90);
 });
+test('the studio knows when an order was confirmed, for the payment deadline', w => {
+  w.post(w.order()); w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 90); assert.match(w.studio.getState().orders[0].updated, /^\d{4}-\d\d-\d\d \d\d:\d\d$/);
+});
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

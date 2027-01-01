@@ -54,7 +54,7 @@ details select{width:100%}
 .order{padding:0;overflow:hidden}
 .order>.open{width:100%;min-height:0;border:0;border-radius:0;background:none;padding:12px 12px 10px;text-align:left;font-weight:400}
 .order .open .row{flex-wrap:wrap}.order .open .row strong:first-child{flex:1 1 0;min-width:min-content;max-width:100%;font-size:17px;overflow-wrap:break-word}.order .row strong:last-child{flex:none}
-.order .day{font-weight:600}.order .late{color:#a32d1c}
+.order .day{font-weight:600}.order .late{color:#a32d1c;font-weight:600}
 .order .line{display:block;margin-top:2px}
 .order .note{display:block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--blue);font-size:15px}
 .order .acts{margin:0;padding:0 12px 12px;display:flex;flex-wrap:wrap}
@@ -164,14 +164,22 @@ function reminderText(o) {
     '\nItems total: ' + rs(o.itemsTotal) + '\nDelivery: ' + when(o) +
     '\n\nReply YES to confirm it is yours. If you did not place this order, please ignore this message.';
 }
+/* Payment is due at 9 pm on the day of confirming, or 9 pm the next day when confirmed from 6 pm on.
+   Times are text like "2027-01-01 21:00" in Indian time, so they can be compared as they are. */
+function nowIST() { return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).slice(0, 16); }
+function payBy(confirmed) {
+  var p = /^(\d{4})-(\d\d)-(\d\d) (\d\d):/.exec(confirmed);
+  if (!p) return payBy(nowIST());
+  return new Date(Date.UTC(p[1], p[2] - 1, +p[3] + (+p[4] >= 18 ? 1 : 0))).toISOString().slice(0, 10) + ' 21:00';
+}
 function payText(o, fee) {
   var finalFee = fee === undefined ? o.finalFee : fee, total = fee === undefined ? o.finalTotal : o.itemsTotal + fee;
-  var by = new Date(Date.now() + state.settings.payBy * 3600000)
-    .toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  var by = payBy(fee === undefined ? o.updated : nowIST()); // resending keeps the first deadline
+  if (by < nowIST()) by = payBy(nowIST()); // unless it has passed
   return 'Hi ' + o.name + ', your order is confirmed!\n\n*' + o.id + '*\n' + lineText(o) + '\n\nItems: ' + rs(o.itemsTotal) +
     '\nDelivery fee: ' + rs(finalFee) + '\n*Total to pay: ' + rs(total) + '*\nDelivery: ' + when(o) +
     '\n\nUPI ID: ' + state.settings.upi + (state.settings.upiName ? '\nName: ' + state.settings.upiName : '') +
-    '\n\nPlease pay by ' + by + ' and share the payment success receipt here on WhatsApp. We start baking once the payment arrives.';
+    '\n\nPlease pay by 9 pm on ' + nice(by.slice(0, 10)) + ' and share the payment success receipt here on WhatsApp. We start baking once the payment arrives.';
 }
 
 /* The five steps of an open order. Tiles, sections and the next button all follow this. */
@@ -299,6 +307,7 @@ function details(o) {
 
 function card(o) {
   var finished = FINISHED.indexOf(o.status) >= 0, late = !finished && o.date < state.today;
+  var due = o.status === 'Confirmed' ? payBy(o.updated) : '', overdue = due && nowIST() > due;
   var money = o.finalTotal !== null ? rs(o.finalTotal) : o.approxFee !== null ? '~' + rs(o.itemsTotal + o.approxFee) : rs(o.itemsTotal) + ' + delivery';
   var box = el('div', { 'class': 'card order' });
   var head = el('button', { 'class': 'open', 'aria-expanded': String(!!opened[o.id]), on: function () {
@@ -311,6 +320,7 @@ function card(o) {
       el('span', { 'class': 'day' + (late ? ' late' : ''), text: (late ? 'Late: ' : '') + dayName(o.date) }),
       el('span', { text: o.slot ? ', ' + o.slot : '' })]),
     el('span', { 'class': 'items' }, itemRows(o)),
+    due ? el('span', { 'class': 'line' + (overdue ? ' late' : ''), text: (overdue ? 'Payment overdue since ' : 'Pay by ') + '9 pm, ' + nice(due.slice(0, 10)) }) : null,
     o.notes ? el('span', { 'class': 'note', text: 'Note: ' + o.notes }) : null,
     el('span', { 'class': 'line muted' }, [el('span', { text: finished ? o.status + ' · ' + o.id : o.id }), el('span', { 'class': 'chev' })])
   ]);

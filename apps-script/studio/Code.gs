@@ -44,7 +44,6 @@ function setup() {
     ['Max orders per day', 5, 'Counts Confirmed, Paid, Dispatched and Delivered orders'],
     ['UPI ID', '', 'Sent to customers after you confirm. Never shown on the website'],
     ['UPI name', '', 'The name customers should see when paying'],
-    ['Pay by hours', 12, 'Customers are asked to pay within this many hours'],
     ['Alert email', '', 'Gets an email for every new order. Leave blank for none'],
     ['About name', '', 'Your name, for the About page heading'],
     ['About story', 'SAMPLE: Tell customers who you are and how you started baking.\n\nSAMPLE: Add a second paragraph about why you bake in small batches.', 'Your story. Press Ctrl+Enter for a new paragraph'],
@@ -94,7 +93,7 @@ function getState() {
   table_(ss, 'Settings').rows.forEach(function (r) { s[r['Setting']] = r['Value']; });
   return {
     today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    settings: { upi: String(s['UPI ID'] || ''), upiName: String(s['UPI name'] || ''), payBy: Number(s['Pay by hours'] || 12), limit: limit_(s),
+    settings: { upi: String(s['UPI ID'] || ''), upiName: String(s['UPI name'] || ''), limit: limit_(s),
       slots: String(s['Time slots'] || '').split(',').map(function (t) { return t.trim(); }) },
     orders: table_(ss, 'Orders').rows.map(function (r) { return order_(ss, r); }).reverse(),
     menu: table_(ss, 'Menu').rows.map(function (r) {
@@ -183,7 +182,7 @@ function order_(ss, r) {
     notes: String(r['Notes']), date: day_(ss, r['Delivery date']), slot: String(r['Time slot'] || ''), items: String(r['Items']), lines: lines,
     itemsTotal: items, approxFee: money_(r['Approx delivery']), finalFee: finalFee,
     finalTotal: finalTotal === null && finalFee !== null ? items + finalFee : finalTotal,
-    problem: problem, reminded: stamp_(ss, r['Reminder sent'])
+    problem: problem, updated: stamp_(ss, r['Last updated']), reminded: stamp_(ss, r['Reminder sent'])
   };
 }
 
