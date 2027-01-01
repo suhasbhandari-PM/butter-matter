@@ -201,6 +201,11 @@ legend.ok::after,form>label.ok::after{content:'✓';display:inline-grid;place-it
 @media(max-width:400px){.pack .primary.wa:not(.todo):not(.busy){font-size:15px}.pack .primary.wa:not(.todo):not(.busy)::before{width:20px;height:20px}}
 @media(max-width:380px){.pack .primary.wa:not(.todo):not(.busy){max-width:150px;text-align:left}}
 @media(max-width:350px){.help.help{padding-left:14px;padding-right:14px;font-size:15px}}
+.share{margin-top:44px;padding:24px 20px 14px;border:2px solid var(--logo-brown);border-radius:24px;background:var(--butter);text-align:center}
+.share svg{width:112px;display:block;margin:0 auto 8px}
+.share h2{margin:0 0 6px}.share p{margin:0 0 16px}
+.share .wa{padding-left:14px;padding-right:14px;white-space:nowrap}
+.share .plain{margin:6px auto 0}.share #share-msg{margin:0;overflow-wrap:anywhere}
 /* Ready to order: a shine that keeps coming back. It starts the moment the last field is done. */
 .pack .primary.wa:not(.todo):not(.busy)::after{background:#fff;opacity:.38;animation:shine 3.6s 1.4s ease-in-out infinite}
 @keyframes shine{0%{transform:translateX(-80px) skewX(-20deg)}24%,100%{transform:translateX(340px) skewX(-20deg)}}

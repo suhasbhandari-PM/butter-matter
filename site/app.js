@@ -556,6 +556,20 @@
   function refresh() {
     return send(cfg.api).then(function (r) { use(r); render(); if (!lines().length && !$('view-checkout').hidden) history.back(); }).catch(function () {});
   }
+  /* Share the website. WhatsApp lets them choose who gets it; the other button opens the phone's own share menu, or copies the link. */
+  (function () {
+    var url = location.origin + location.pathname, words = 'I found these eggless brown butter cookies, baked to order by Butter Matter:', more = $('share-more');
+    $('share-wa').href = 'https://wa.me/?text=' + encodeURIComponent(words + '\n' + url);
+    if (navigator.share) more.textContent = 'More ways to share';
+    function copied(ok) { $('share-msg').textContent = ok ? 'Link copied.' : 'Here is the link: ' + url; }
+    more.addEventListener('click', function () {
+      fx.buzz(10);
+      if (navigator.share) return navigator.share({ title: 'Butter Matter', text: words, url: url }).catch(function (e) { if (e.name !== 'AbortError') copied(false); });
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { copied(true); }, function () { copied(false); });
+      else copied(false);
+    });
+  })();
+
   /* Help buttons open a chat that already says what the customer was doing. The address is left out. */
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('.help');

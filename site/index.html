@@ -21,7 +21,7 @@
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="images/icon.png">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=1c7741ef">
+<link rel="stylesheet" href="styles.css?v=0dd318ac">
 <script>
   // Decide before first paint, so the page never flashes ahead of the splash.
   // It plays for a new tab, a hard refresh, or a return after 30 minutes away, but never in the middle of an order.
@@ -103,6 +103,17 @@
       <li><h3>Golden</h3><p>Deeper colour, caramelised edges and that bakery smell you cannot resist.</p></li>
     </ul>
     <a class="primary" id="about-menu" href="./">See the menu</a>
+    <div class="share">
+      <svg viewBox="0 0 120 78" aria-hidden="true" stroke="#775443" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#cf8f45" d="M55 9C36 3 14 14 11 36C8 58 24 73 42 72L47 62L41 53L49 44L43 33L52 23Z"/><path fill="#dda55f" d="M67 7C88 3 108 17 109 38C110 59 94 74 72 72L64 73L59 62L53 53L61 44L55 33L64 23Z"/>
+        <g fill="#5a321c" stroke="none"><circle cx="30" cy="30" r="5"/><circle cx="24" cy="48" r="4"/><circle cx="36" cy="58" r="4.500"/><circle cx="80" cy="24" r="5"/><circle cx="95" cy="40" r="4.500"/><circle cx="75" cy="46" r="5"/><circle cx="86" cy="60" r="4"/></g>
+      </svg>
+      <h2>share with friends and family</h2>
+      <p>Good cookies are better shared. Know someone who'd love them?</p>
+      <a class="primary wa" id="share-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <button type="button" class="plain" id="share-more">Copy link</button>
+      <p class="hint" id="share-msg" role="status"></p>
+    </div>
   </section>
 
   <section id="view-checkout" hidden>
@@ -241,6 +252,6 @@
 <script src="fx.js?v=cb97de03"></script>
 <script src="map.js?v=eef27eac"></script>
 <script src="demo.js?v=3488f63c"></script>
-<script src="app.js?v=d8aab625"></script>
+<script src="app.js?v=77c519a7"></script>
 </body>
 </html>
