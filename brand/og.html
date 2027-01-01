@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- The picture shown when the website is shared. To change it: edit this, then
+     chrome --headless --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --allow-file-access-from-files --screenshot=site/images/share.png brand/og.html
+     WhatsApp sometimes crops to the middle square, so the words stay within the middle 630px. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Fraunces;src:url(../site/fonts/fraunces.woff2);font-weight:800}
+@font-face{font-family:'DM Sans';src:url(../site/fonts/dmsans.woff2);font-weight:400 700}
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:630px;overflow:hidden;position:relative;background:#fdf6f0;text-align:center;color:#775443}
+.awning{position:absolute;inset:0 0 auto;height:196px;background:url(../site/images/stripes.svg) 50% 0/520px 900px repeat-x #fbf6f0;border-bottom:6px solid #775443}
+.logo{position:absolute;left:50%;top:26px;width:500px;transform:translateX(-50%)}
+h1{position:absolute;inset:336px 0 auto;font:800 62px/1.06 Fraunces;letter-spacing:-1.5px}
+p{position:absolute;left:50%;top:506px;transform:translateX(-50%);white-space:nowrap;font:700 27px/1 'DM Sans';padding:17px 30px;background:#ffedb5;border:4px solid #775443;border-radius:40px}
+svg{position:absolute;inset:0}
+</style></head><body>
+<div class="awning"></div>
+<svg width="1200" height="630" viewBox="0 0 1200 630" stroke="#775443" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"></svg>
+<img class="logo" src="../site/images/logo-label.svg">
+<h1>brown butter makes<br>everything better.</h1>
+<p>Eggless cookies, baked to order</p>
+<script>
+const svg = document.querySelector('svg'); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const add = s => svg.insertAdjacentHTML('beforeend', s);
+function blob(cx, cy, r, wob, n = 11) { // a slightly uneven circle
+  const p = Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, q = r * (1 + (rnd() - .5) * wob); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q]; });
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let d = 'M' + mid(p[n - 1], p[0]);
+  p.forEach((q, i) => { d += 'Q' + q + ' ' + mid(q, p[(i + 1) % n]); }); return d + 'Z';
+}
+function cookie(cx, cy, r, base, light, chips) {
+  add(`<path d="${blob(cx, cy, r * 1.03, .07)}" fill="${base}"/><path d="${blob(cx - r * .05, cy - r * .06, r * .8, .08)}" fill="${light}" stroke="none"/>`);
+  chips.forEach(([x, y, s, a]) => add(`<g transform="translate(${cx + x * r} ${cy + y * r}) rotate(${a})"><path d="${blob(0, 0, s * r, .3, 6)}" fill="#5a321c" stroke="none"/><path d="M${-s * r * .35} ${-s * r * .3}h${s * r * .45}" stroke="#8a5a3a" stroke-width="5"/></g>`));
+  for (let i = 0; i < 9; i++) { const a = rnd() * 6.3, q = r * (.25 + rnd() * .55); add(`<path d="M${cx + Math.cos(a) * q} ${cy + Math.sin(a) * q}l${4 + rnd() * 5} ${rnd() * 5 - 2}" stroke="#fffaf0" stroke-width="5"/>`); }
+}
+const chipsA = [[-.38,-.34,.19,10],[.3,-.42,.16,40],[.02,.06,.2,-15],[-.52,.26,.14,70],[.5,.2,.18,20],[-.1,.56,.16,-30]], chipsB = [[-.3,-.45,.17,20],[.36,-.2,.2,-10],[-.45,.12,.18,50],[.1,.3,.16,0],[.52,.36,.13,30]];
+cookie(44, 380, 118, '#c98a4b', '#dda55f', chipsB); cookie(176, 540, 138, '#b5702c', '#cf8f45', chipsA);
+cookie(1162, 372, 112, '#b5702c', '#cf8f45', chipsA); cookie(1030, 545, 140, '#c98a4b', '#e0ab66', chipsB);
+const star = (x, y, r) => add(`<path transform="translate(${x} ${y})" d="M0 ${-r}Q${r * .18} ${-r * .18} ${r} 0Q${r * .18} ${r * .18} 0 ${r}Q${-r * .18} ${r * .18} ${-r} 0Q${-r * .18} ${-r * .18} 0 ${-r}Z" fill="#f3c85b" stroke-width="4"/>`);
+star(222, 318, 24); star(262, 372, 13); star(990, 312, 24); star(944, 362, 13);
+[[336,590,7],[362,604,5],[858,596,7],[834,608,5],[318,452,5],[884,446,5]].forEach(([x,y,r]) => add(`<circle cx="${x}" cy="${y}" r="${r}" fill="#b5702c" stroke="none"/>`));
+</script></body></html>

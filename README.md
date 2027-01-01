@@ -36,7 +36,7 @@ Don't swap the two access settings. The studio page must be **Only myself**.
 ### 3. Website
 1. In `site/config.js`, add the `/exec` link and your WhatsApp Business number.
 2. In Cloudflare, connect this GitHub repo under **Workers & Pages**. `wrangler.jsonc` makes it publish only the `site` folder, again after every push.
-3. Attach your domain. In `site/index.html`, change `images/og.png` to the full address, such as `https://yourdomain/images/og.png`, so shared links show the logo. Push the change.
+3. Attach your domain. In `site/index.html`, change the address in `og:url` and `og:image` to your domain, so shared links show the picture. Push the change. The picture is drawn in `brand/og.html`.
 
 ### Sending script changes with clasp
 `node apps-script/push.js` sends both scripts to Google. It needs `apps-script/private.json` (the format is at the top of `push.js`; git ignores it) and one sign-in: `npx @google/clasp@3.4.1 login`.
