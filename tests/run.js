@@ -160,5 +160,14 @@ test('settings saved in the studio are checked, and take effect', w => {
   w.studio.saveSettings({ 'UPI ID': '', 'Closed weekdays': '' }); assert.equal(w.studio.getState().settings.upi, '');
   w.sheets.Settings.d = w.sheets.Settings.d.filter(r => r[0] !== 'Alert email'); w.studio.saveSettings({ 'Alert email': 'owner@example.com' }); assert.equal(w.studio.getState().config['Alert email'], 'owner@example.com');
 });
+test('feedback: asked after delivery, again if wanted, or skipped, and older sheets get the column', w => {
+  const head = () => w.sheets.Orders.d[0], get = () => w.studio.getState().orders[0]; head().pop(); assert(!head().includes('Feedback asked'));
+  w.post(w.order()); assert.equal(get().feedback, ''); assert.throws(() => w.studio.markFeedback('BM-0101-AAAA', false), /delivered first/);
+  w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 90); w.studio.setStatus('BM-0101-AAAA', 'Delivered');
+  w.studio.markFeedback('BM-0101-AAAA', true); assert.equal(get().feedback, 'Skipped'); w.studio.markFeedback('BM-0101-AAAA', false); assert.match(get().feedback, /^\d{4}-/);
+  assert.equal(head().filter(h => h === 'Feedback asked').length, 1); assert.equal(get().slot, w.get().slots[0]); assert(w.post(w.order({ id: 'BM-0101-BBBB' })).ok);
+  assert.match(w.studio.getState().config['Website link'], /^https:/); w.studio.saveSettings({ 'Website link': 'https://buttermatter.in/' }); assert.equal(w.studio.getState().config['Website link'], 'https://buttermatter.in/');
+  assert.throws(() => w.studio.saveSettings({ 'Website link': 'buttermatter.in' }));
+});
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

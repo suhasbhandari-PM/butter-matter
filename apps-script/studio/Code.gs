@@ -57,7 +57,7 @@ function setup() {
   tab_(ss, 'Closed dates', ['Date', 'Reason'], []);
 
   tab_(ss, 'Orders', ['ID', 'Created', 'Status', 'Name', 'Phone', 'Address', 'Pincode', 'Notes', 'Delivery date', 'Items',
-    'Items total', 'Approx delivery', 'Final delivery', 'Final total', 'Reminder sent', 'Last updated', 'Items data', 'Map pin', 'Time slot'], [], { 'Status': STATUSES });
+    'Items total', 'Approx delivery', 'Final delivery', 'Final total', 'Reminder sent', 'Last updated', 'Items data', 'Map pin', 'Time slot', 'Feedback asked'], [], { 'Status': STATUSES });
 }
 
 function tab_(ss, name, headers, rows, dropdowns) {
@@ -103,7 +103,7 @@ function getState() {
         from: day_(ss, r['Available from']), to: day_(ss, r['Available until'])
       };
     }),
-    config: SETTINGS.reduce(function (o, k) { o[k] = s[k] === undefined ? '' : String(s[k]); return o; }, {}),
+    config: SETTINGS.reduce(function (o, k) { o[k] = s[k] === undefined ? '' : String(s[k]); if (k === 'Website link' && !o[k]) o[k] = WEBSITE; return o; }, {}),
     areas: table_(ss, 'Delivery areas').rows.map(function (r) {
       return { pin: String(r['Pincode']).trim(), name: String(r['Area']), fee: money_(r['Approx fee']) === null ? '' : money_(r['Approx fee']), active: r['Active'] !== 'No' };
     }),
@@ -152,7 +152,8 @@ function markReminded(id) {
 
 /* ---------- menu, areas, closed dates and settings. Everything is checked here before it reaches the Sheet. ---------- */
 
-var SETTINGS = ['UPI ID', 'UPI name', 'Notice days', 'Booking window days', 'Closed weekdays', 'Time slots', 'Max orders per day', 'Alert email', 'About name', 'About story', 'About photo'];
+var SETTINGS = ['UPI ID', 'UPI name', 'Notice days', 'Booking window days', 'Closed weekdays', 'Time slots', 'Max orders per day', 'Alert email', 'About name', 'About story', 'About photo', 'Website link'];
+var WEBSITE = 'https://butter-matter.suehsuthegreat.workers.dev/'; // until "Website link" is set
 var WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function save_(name, fn) {
@@ -257,7 +258,8 @@ function saveSettings(input) {
     'Alert email': function (v) { v = words_(v, 120, 'Alert email'); if (v && !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v)) throw new Error('That email does not look right'); return text_(v); },
     'About name': function (v) { return text_(words_(v, 60, 'Your name')); },
     'About story': function (v) { return text_(words_(v, 3000, 'Your story')); },
-    'About photo': function (v) { return text_(photo_(v)); }
+    'About photo': function (v) { return text_(photo_(v)); },
+    'Website link': function (v) { v = words_(v, 200, 'Website link'); if (v && !/^https:\/\/[^\s"'<>]+$/.test(v)) throw new Error('The website link must start with https://'); return text_(v); }
   };
   var clean = {};
   Object.keys(input).forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(check, k)) throw new Error('Unknown setting'); clean[k] = check[k](input[k]); });
@@ -295,6 +297,18 @@ function photo_(v) {
   v = words_(v, 500, 'Photo link');
   if (v && !/^(images\/[\w.\-]+|https:\/\/[^\s"'<>]+)$/.test(v)) throw new Error('The photo link must start with https://');
   return v;
+}
+
+/** Notes when feedback was asked for, or 'Skipped'. Adds its column the first time, so older sheets need no setup. */
+function markFeedback(id, skip) {
+  return locked_(function (ss) {
+    var t = table_(ss, 'Orders'), h = 'Feedback asked', row = find_(t, id);
+    if (row['Status'] !== 'Delivered') throw new Error('Mark the order delivered first');
+    if (t.headers.indexOf(h) < 0) { t.sheet.getRange(1, t.headers.length + 1, 1, 1).setValues([[h]]); t.headers.push(h); }
+    var v = {}; v[h] = skip ? 'Skipped' : "'" + now_();
+    update_(t, row, v);
+    return { state: getState() };
+  });
 }
 
 function setMenuStatus(id, status) {
@@ -339,7 +353,7 @@ function order_(ss, r) {
     notes: String(r['Notes']), date: day_(ss, r['Delivery date']), slot: String(r['Time slot'] || ''), items: String(r['Items']), lines: lines,
     itemsTotal: items, approxFee: money_(r['Approx delivery']), finalFee: finalFee,
     finalTotal: finalTotal === null && finalFee !== null ? items + finalFee : finalTotal,
-    problem: problem, updated: stamp_(ss, r['Last updated']), reminded: stamp_(ss, r['Reminder sent'])
+    problem: problem, updated: stamp_(ss, r['Last updated']), reminded: stamp_(ss, r['Reminder sent']), feedback: stamp_(ss, r['Feedback asked'] || '')
   };
 }
 
