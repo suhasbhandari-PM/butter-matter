@@ -6,42 +6,51 @@
 <style>
 :root{--cream:#fdf6f0;--brown:#6b4a3a;--butter:#ffedb5;--blue:#d6e8f4;--line:#e6d8cc}
 *{box-sizing:border-box}
-body{margin:0;background:var(--cream);color:var(--brown);font:16px/1.45 system-ui,sans-serif;padding-bottom:40px}
-header{position:sticky;top:0;z-index:2;background:var(--butter);padding:12px 16px 0}
-.top{display:flex;justify-content:space-between;align-items:center}
-h1{font-size:19px;margin:0}
-nav{display:flex;gap:4px;margin-top:8px}
-nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;overflow-wrap:anywhere;background:var(--cream);color:var(--brown);font:16px/1.45 system-ui,sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:2;background:var(--butter);border-bottom:1.5px solid var(--brown)}
+.top{display:flex;align-items:stretch;max-width:640px;margin:auto;padding:0 4px 0 8px}
+nav{display:flex;flex:1;min-width:0}
+nav button{flex:1;min-width:0;min-height:44px;padding:4px 2px 1px;font-size:15px;white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;border-radius:0}
+#refresh{flex:none;width:46px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+#refresh svg{width:21px;height:21px}
+.busy #refresh svg{animation:turn .9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.busy #refresh svg{animation:none;opacity:.4}}
 nav button[aria-selected=true]{border-color:var(--brown);font-weight:700}
-main{max-width:640px;margin:auto;padding:16px}
-h2{font-size:16px;margin:24px 0 8px}
+main{max-width:640px;margin:auto;padding:12px}
+h2{font-size:15px;margin:18px 0 6px}
 h2:first-child{margin-top:0}
 button,.btn,select,input{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:1.5px solid var(--brown);background:#fff;padding:9px 14px}
 button,.btn{cursor:pointer;font-weight:600;text-align:center;text-decoration:none;display:block}
 .primary{background:var(--brown);color:#fff}
 button:disabled{opacity:.5}
 :focus-visible{outline:3px solid #3f86ad;outline-offset:2px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.card p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-line}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:2px 12px;align-items:baseline}
+.row>*{min-width:0}.head{flex-wrap:wrap}.head>*{white-space:nowrap}
+.pick{align-items:center}.pick select{flex:none;width:126px;max-width:45%;padding:9px 8px}
+.card p{margin:4px 0;white-space:pre-line}
 .muted{font-size:14px;opacity:.85}
 .acts{display:grid;gap:8px;margin-top:12px}
-.fee{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
-.fee label{font-size:14px}.fee input{width:100%}
-details{margin-top:10px;font-size:15px}summary{cursor:pointer;padding:8px 0}
+.fee{display:grid;grid-template-columns:1fr 92px;gap:2px 10px;align-items:center}
+.fee label{font-weight:600}.fee input{width:100%;min-width:0;text-align:right}.fee .sum{grid-column:1/-1;text-align:right;font-weight:600}
+details{margin-top:6px;font-size:15px}summary{cursor:pointer;padding:10px 0 6px}
 details select{width:100%}
-#msg{position:fixed;left:16px;right:16px;bottom:16px;background:var(--brown);color:#fff;padding:14px;border-radius:12px;z-index:3}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--brown);color:#fff;padding:14px;border-radius:12px;z-index:3}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Butter Matter studio</h1><button id="refresh">Refresh</button></div>
-  <nav role="tablist">
-    <button role="tab" data-tab="orders">Orders</button>
-    <button role="tab" data-tab="bake">Bake list</button>
-    <button role="tab" data-tab="menu">Menu</button>
-  </nav>
+  <div class="top">
+    <nav role="tablist" aria-label="Butter Matter studio">
+      <button role="tab" data-tab="orders">Orders</button>
+      <button role="tab" data-tab="bake">Bake list</button>
+      <button role="tab" data-tab="menu">Menu</button>
+    </nav>
+    <button id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.500M20 3.500v5h-5"/></svg></button>
+  </div>
 </header>
 <main id="main"><p>Loading…</p></main>
 <div id="msg" role="status" hidden></div>
@@ -71,8 +80,8 @@ function say(t) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); 
 
 function call(name, args, done) {
   if (busy) return;
-  busy = true; document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
-  var end = function () { busy = false; document.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); };
+  busy = true; document.body.className = 'busy'; document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  var end = function () { busy = false; document.body.className = ''; document.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); };
   var run = google.script.run
     .withSuccessHandler(function (r) { end(); if (r && r.state) { state = r.state; draw(); } if (done) done(r); })
     .withFailureHandler(function (e) { end(); say(e.message || 'That did not save. Please try again.'); });
@@ -119,10 +128,10 @@ function card(o) {
   }
   if (o.status === 'Message received') {
     var input = el('input', { type: 'number', inputmode: 'numeric', min: '0', id: 'fee-' + o.id, value: o.approxFee === null ? '' : o.approxFee });
-    var total = el('div', {});
-    var show = function () { total.textContent = input.value === '' ? 'Enter a fee' : 'Total ' + rs(o.itemsTotal + Number(input.value)); };
+    var total = el('div', { 'class': 'sum' });
+    var show = function () { total.textContent = input.value === '' ? '' : 'Total ' + rs(o.itemsTotal + Number(input.value)); };
     input.oninput = show; show();
-    acts.appendChild(el('div', { 'class': 'fee' }, [el('div', {}, [el('label', { 'for': 'fee-' + o.id, text: 'Final delivery fee' }), input]), total]));
+    acts.appendChild(el('div', { 'class': 'fee' }, [el('label', { 'for': 'fee-' + o.id, text: 'Final delivery fee (₹)' }), input, total]));
     act('Confirm order', function () { if (input.value === '') return say('Enter the final delivery fee'); move(o, 'Confirmed', Number(input.value)); }, true);
   }
   if (o.status === 'Confirmed') {
@@ -147,8 +156,8 @@ function card(o) {
   var money = o.finalTotal !== null ? rs(o.finalTotal) + ' final'
     : o.approxFee !== null ? rs(o.itemsTotal + o.approxFee) + ' est.' : rs(o.itemsTotal) + ' + delivery';
   return el('div', { 'class': 'card' }, [
-    el('div', { 'class': 'row' }, [el('strong', { text: o.id }), el('strong', { text: money })]),
-    el('p', { text: when(o) + ' · ' + o.name + ' · ' + o.phone }),
+    el('div', { 'class': 'row head' }, [el('strong', { text: o.id }), el('strong', { text: money })]),
+    el('p', { text: when(o) + '\n' + o.name + ', ' + o.phone }),
     el('p', { text: lineText(o) }),
     o.notes ? el('p', { text: 'Note: ' + o.notes }) : null,
     acts,
@@ -179,7 +188,7 @@ function draw() {
       add(el('h2', { text: ({ Confirmed: 'Confirmed, waiting for payment', Paid: 'Paid, ready to bake' }[s] || s) + ' (' + list.length + ')' }));
       list.forEach(function (o) { add(card(o)); });
     });
-    if (!open) add(el('p', { text: 'No open orders. New ones appear here when you tap Refresh.' }));
+    if (!open) add(el('p', { text: 'No open orders. New ones appear here when you tap refresh, top right.' }));
     var done = state.orders.filter(function (o) { return closed.indexOf(o.status) >= 0; }).slice(0, 20);
     if (done.length) add(el('details', {}, [el('summary', { text: 'Recently finished' })].concat(done.map(card))));
   }
@@ -209,7 +218,7 @@ function draw() {
       var s = el('select', { 'aria-label': 'Availability of ' + m.name });
       ['Available', 'Sold out', 'Hidden'].forEach(function (v) { var op = el('option', { value: v, text: v }); if (v === m.status) op.selected = true; s.appendChild(op); });
       s.onchange = function () { var v = s.value; s.value = m.status; call('setMenuStatus', [m.id, v], function () { say(m.name + ': ' + v); }); };
-      add(el('div', { 'class': 'card row' }, [el('div', {}, [el('strong', { text: m.name }), el('div', { text: rs(m.price) })]), s]));
+      add(el('div', { 'class': 'card row pick' }, [el('div', {}, [el('strong', { text: m.name }), el('div', { text: rs(m.price) })]), s]));
     });
   }
 }
