@@ -21,6 +21,7 @@ class Sheet {
   getRange(r, c, h, w) { return new Range(this, r, c, h, w); }
   getLastRow() { return this.d.length; }
   getLastColumn() { return Math.max(...this.d.map(r => r.length)); }
+  deleteRow(r) { if (r < 2 || r > this.d.length) throw new Error('deleteRow ' + r); this.d.splice(r - 1, 1); }
   getMaxRows() { return 1000; } setFrozenRows() {}
   getDataRange() { return this.getRange(1, 1, this.getLastRow(), this.getLastColumn()); }
 }

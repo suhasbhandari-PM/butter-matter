@@ -124,5 +124,41 @@ test('a reminder can be sent again, and the latest time is kept', w => {
   w.post(w.order()); w.studio.markReminded('BM-0101-AAAA'); const s = w.sheets.Orders.d; s[1][s[0].indexOf('Reminder sent')] = '2020-01-01 10:00';
   w.studio.markReminded('BM-0101-AAAA'); const o = w.studio.getState().orders[0]; assert.match(o.reminded, /^20(?!20)\d\d-/); assert.equal(o.status, 'Awaiting WhatsApp');
 });
+const site = (w, id) => w.get().menu.find(m => m.id === id), entry = (o = {}) => ({ name: 'Almond Crunch', price: 150, desc: 'Nutty', group: 'Specials', status: 'Available', image: '', from: '', to: '', ...o });
+test('studio adds, changes and removes menu items, and the site follows', w => {
+  w.studio.saveItem(entry()); const m = w.get().menu; assert.deepEqual([m.at(-1).id, m.at(-1).name, m.at(-1).price, m.at(-1).group], ['almond-crunch', 'Almond Crunch', 150, 'Specials']);
+  assert(w.post(w.order({ items: [{ id: 'almond-crunch', qty: 1 }], itemsTotal: 150 })).ok);
+  w.studio.saveItem(entry({ id: 'almond-crunch', name: '=Almond', price: 175.5, status: 'Sold out' })); assert.deepEqual([site(w, 'almond-crunch').name, site(w, 'almond-crunch').price, site(w, 'almond-crunch').status], ['=Almond', 175.5, 'Sold out']);
+  const n = w.get().menu.length; w.studio.removeItem('almond-crunch'); assert.equal(w.get().menu.length, n - 1); assert.equal(site(w, 'almond-crunch'), undefined); assert(site(w, 'gift'));
+  assert.equal(w.studio.getState().orders[0].lines[0].name, 'Almond Crunch', 'old orders keep their items');
+});
+test('studio refuses bad menu entries', w => {
+  for (const bad of [{ name: ' ' }, { price: 0 }, { price: 'abc' }, { price: -5 }, { status: 'Nope' }, { image: 'javascript:alert(1)' }, { image: 'http://x.com/a.jpg' }, { from: '2027-02-02', to: '2027-02-01' }, { name: 'sample salted toffee' }, { name: 'x'.repeat(81) }]) assert.throws(() => w.studio.saveItem(entry(bad)), undefined, JSON.stringify(bad));
+  assert.equal(w.get().menu.length, 8); assert.throws(() => w.studio.removeItem('nope'));
+  w.studio.saveItem(entry({ name: 'Almond' })); w.studio.saveItem(entry({ name: 'Almond!' })); assert(site(w, 'almond') && site(w, 'almond-2'), 'two items never share an id');
+});
+test('groups can be renamed, moved into another, or removed with their items', w => {
+  const groups = () => [...new Set(w.get().menu.map(m => m.group))];
+  w.studio.renameGroup('Cookies', 'Classics'); assert.deepEqual(groups(), ['Classics', 'Boxes and gifts']);
+  w.studio.removeGroup('Boxes and gifts', 'Classics'); assert.deepEqual(groups(), ['Classics']); assert.equal(w.get().menu.length, 8);
+  w.studio.saveItem(entry()); w.studio.removeGroup('Classics', null); assert.deepEqual(w.get().menu.map(m => m.id), ['almond-crunch']);
+  assert.throws(() => w.studio.removeGroup('Classics', null));
+});
+test('delivery areas and closed dates from the studio reach the site', w => {
+  w.studio.saveArea({ pin: '560038', name: 'Indiranagar', fee: 70, active: true }, ''); w.studio.saveArea({ pin: '560039', name: 'X', fee: 0, active: false }, '560038');
+  const a = w.get().areas; assert(!a.some(x => x.pin === '560038')); assert.deepEqual(a.find(x => x.pin === '560039'), { pin: '560039', name: 'X', fee: 0, active: false });
+  for (const bad of [['12', 50], ['560050', ''], ['560050', -1], ['560001', 50]]) assert.throws(() => w.studio.saveArea({ pin: bad[0], name: '', fee: bad[1], active: true }, ''));
+  w.studio.removeArea('560039'); assert(!w.get().areas.some(x => x.pin === '560039'));
+  w.studio.addClosedDate(w.date, 'Holiday'); assert(!w.get().dates.some(d => d.date === w.date)); assert.throws(() => w.studio.addClosedDate(w.date, ''));
+  w.studio.removeClosedDate(w.date); assert(w.get().dates.some(d => d.date === w.date));
+});
+test('settings saved in the studio are checked, and take effect', w => {
+  w.studio.saveSettings({ 'Time slots': '9 am – 12 pm\n\n2 – 5 pm', 'Closed weekdays': 'Sun,Mon', 'Notice days': '3', 'UPI ID': 'butter.matter@okhdfcbank', 'About name': '=Asha' });
+  const g = w.get(); assert.deepEqual(g.slots, ['9 am – 12 pm', '2 – 5 pm']); assert(!g.dates.some(d => [0, 1].includes(new Date(d.date).getUTCDay()))); assert.equal(g.about.name, '=Asha'); assert(!JSON.stringify(g).includes('okhdfcbank'));
+  assert.equal(w.studio.getState().settings.upi, 'butter.matter@okhdfcbank');
+  for (const bad of [{ 'UPI ID': 'nope' }, { 'UPI ID': 'a b@c' }, { 'Notice days': '' }, { 'Notice days': 1.5 }, { 'Max orders per day': 0 }, { 'Alert email': 'x' }, { 'About photo': 'http://x' }, { Other: 1 }, { constructor: 1 }]) assert.throws(() => w.studio.saveSettings(bad), undefined, JSON.stringify(bad));
+  w.studio.saveSettings({ 'UPI ID': '', 'Closed weekdays': '' }); assert.equal(w.studio.getState().settings.upi, '');
+  w.sheets.Settings.d = w.sheets.Settings.d.filter(r => r[0] !== 'Alert email'); w.studio.saveSettings({ 'Alert email': 'owner@example.com' }); assert.equal(w.studio.getState().config['Alert email'], 'owner@example.com');
+});
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

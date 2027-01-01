@@ -96,9 +96,19 @@ function getState() {
     settings: { upi: String(s['UPI ID'] || ''), upiName: String(s['UPI name'] || ''), limit: limit_(s),
       slots: String(s['Time slots'] || '').split(',').map(function (t) { return t.trim(); }) },
     orders: table_(ss, 'Orders').rows.map(function (r) { return order_(ss, r); }).reverse(),
-    menu: table_(ss, 'Menu').rows.map(function (r) {
-      return { id: String(r['ID']), name: String(r['Name']), price: r['Price'], status: String(r['Status']), group: String(r['Group'] || '') };
-    })
+    menu: table_(ss, 'Menu').rows.sort(function (a, b) { return Number(a['Sort'] || 999) - Number(b['Sort'] || 999); }).map(function (r) {
+      return {
+        id: String(r['ID']), name: String(r['Name']), desc: String(r['Description']), image: String(r['Image']),
+        price: typeof r['Price'] === 'number' ? r['Price'] : 0, status: String(r['Status']), group: String(r['Group'] || '').trim(),
+        from: day_(ss, r['Available from']), to: day_(ss, r['Available until'])
+      };
+    }),
+    config: SETTINGS.reduce(function (o, k) { o[k] = s[k] === undefined ? '' : String(s[k]); return o; }, {}),
+    areas: table_(ss, 'Delivery areas').rows.map(function (r) {
+      return { pin: String(r['Pincode']).trim(), name: String(r['Area']), fee: money_(r['Approx fee']) === null ? '' : money_(r['Approx fee']), active: r['Active'] !== 'No' };
+    }),
+    closed: table_(ss, 'Closed dates').rows.map(function (r) { return { date: day_(ss, r['Date']), reason: String(r['Reason']) }; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; })
   };
 }
 
@@ -138,6 +148,153 @@ function markReminded(id) {
     update_(t, find_(t, id), { 'Reminder sent': "'" + now_() });
     return { state: getState() };
   });
+}
+
+/* ---------- menu, areas, closed dates and settings. Everything is checked here before it reaches the Sheet. ---------- */
+
+var SETTINGS = ['UPI ID', 'UPI name', 'Notice days', 'Booking window days', 'Closed weekdays', 'Time slots', 'Max orders per day', 'Alert email', 'About name', 'About story', 'About photo'];
+var WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function save_(name, fn) {
+  return locked_(function (ss) { fn(table_(ss, name), ss); SpreadsheetApp.flush(); return { state: getState() }; });
+}
+
+/** Adds an item, or changes one when item.id is given. */
+function saveItem(item) {
+  var name = words_(item.name, 80, 'Name'), price = Number(item.price);
+  if (!name) throw new Error('Enter a name');
+  if (!(price > 0 && price <= 100000)) throw new Error('Enter a price above 0');
+  if (MENU_STATUSES.indexOf(item.status) < 0) throw new Error('Unknown status');
+  var from = date_(item.from), to = date_(item.to);
+  if (from && to && from > to) throw new Error('"Available from" must be before "until"');
+  var v = {
+    'Name': text_(name), 'Description': text_(words_(item.desc, 300, 'Description')), 'Price': price, 'Image': text_(photo_(item.image)),
+    'Status': item.status, 'Available from': text_(from), 'Available until': text_(to), 'Group': text_(words_(item.group, 40, 'Group'))
+  };
+  return save_('Menu', function (t) {
+    if (t.rows.some(function (r) { return String(r['Name']).trim().toLowerCase() === name.toLowerCase() && String(r['ID']) !== String(item.id || ''); })) throw new Error('You already have an item called ' + name);
+    if (item.id) return update_(t, find_(t, item.id), v);
+    var base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'item', id = base, n = 2;
+    while (t.rows.some(function (r) { return String(r['ID']) === id; })) id = base + '-' + n++;
+    v['ID'] = text_(id);
+    v['Sort'] = t.rows.reduce(function (m, r) { return Math.max(m, Number(r['Sort']) || 0); }, 0) + 1;
+    append_(t, v);
+  });
+}
+
+function removeItem(id) { return save_('Menu', function (t) { t.sheet.deleteRow(find_(t, id)._row); }); }
+
+/** A group is just the name its items share. Renaming to an existing name joins the two. */
+function renameGroup(from, to) {
+  to = words_(to, 40, 'Group');
+  if (!to) throw new Error('Enter a group name');
+  return save_('Menu', function (t) { inGroup_(t, from).forEach(function (r) { update_(t, r, { 'Group': text_(to) }); }); });
+}
+
+/** moveTo is another group's name, or null to delete the group's items too. */
+function removeGroup(name, moveTo) {
+  return save_('Menu', function (t) {
+    var rows = inGroup_(t, name);
+    if (typeof moveTo === 'string') return rows.forEach(function (r) { update_(t, r, { 'Group': text_(words_(moveTo, 40, 'Group')) }); });
+    rows.sort(function (a, b) { return b._row - a._row; }).forEach(function (r) { t.sheet.deleteRow(r._row); }); // from the bottom, so row numbers stay right
+  });
+}
+
+/** Adds a delivery area, or changes the one that had the pincode "old". */
+function saveArea(area, old) {
+  var pin = String(area.pin || '').trim(), fee = Number(area.fee);
+  if (!/^[1-9]\d{5}$/.test(pin)) throw new Error('Enter a 6-digit pincode');
+  if (String(area.fee).trim() === '' || !(fee >= 0 && fee <= 100000)) throw new Error('Enter the delivery fee');
+  var v = { 'Pincode': text_(pin), 'Area': text_(words_(area.name, 60, 'Area')), 'Approx fee': fee, 'Active': area.active ? 'Yes' : 'No' };
+  return save_('Delivery areas', function (t) {
+    var at = function (p) { return t.rows.filter(function (r) { return String(r['Pincode']).trim() === p; })[0]; };
+    if (pin !== old && at(pin)) throw new Error('You already have ' + pin);
+    if (!old) return append_(t, v);
+    if (!at(old)) throw new Error('Could not find ' + old);
+    update_(t, at(old), v);
+  });
+}
+function removeArea(pin) {
+  return save_('Delivery areas', function (t) {
+    var r = t.rows.filter(function (x) { return String(x['Pincode']).trim() === String(pin); })[0];
+    if (!r) throw new Error('Could not find ' + pin);
+    t.sheet.deleteRow(r._row);
+  });
+}
+
+function addClosedDate(date, reason) {
+  date = date_(date);
+  if (!date) throw new Error('Pick a date');
+  return save_('Closed dates', function (t, ss) {
+    if (t.rows.some(function (r) { return day_(ss, r['Date']) === date; })) throw new Error('That date is already closed');
+    append_(t, { 'Date': text_(date), 'Reason': text_(words_(reason, 80, 'Reason')) });
+  });
+}
+function removeClosedDate(date) {
+  return save_('Closed dates', function (t, ss) {
+    t.rows.filter(function (r) { return day_(ss, r['Date']) === date; }).reverse().forEach(function (r) { t.sheet.deleteRow(r._row); });
+  });
+}
+
+function saveSettings(input) {
+  var whole = function (k, min, max) {
+    var n = Number(input[k]);
+    if (String(input[k]).trim() === '' || n !== Math.floor(n) || n < min || n > max) throw new Error(k + ' must be a whole number from ' + min + ' to ' + max);
+    return n;
+  };
+  var check = {
+    'UPI ID': function (v) { v = words_(v, 100, 'UPI ID'); if (v && !/^[\w.\-]{2,}@[A-Za-z][A-Za-z0-9]+$/.test(v)) throw new Error('That UPI ID does not look right. It should be like name@bank'); return text_(v); },
+    'UPI name': function (v) { return text_(words_(v, 80, 'UPI name')); },
+    'Notice days': function () { return whole('Notice days', 0, 30); },
+    'Booking window days': function () { return whole('Booking window days', 1, 90); },
+    'Max orders per day': function () { return whole('Max orders per day', 1, 100); },
+    'Closed weekdays': function (v) { var d = String(v); return text_(WEEKDAYS.filter(function (w) { return d.indexOf(w) >= 0; }).join(', ')); },
+    'Time slots': function (v) {
+      var all = String(v).split(/[\n,]/).map(function (t) { return t.trim(); }).filter(String);
+      if (all.some(function (t) { return t.length > 40; })) throw new Error('Keep each time slot under 40 letters');
+      return text_(all.join(', '));
+    },
+    'Alert email': function (v) { v = words_(v, 120, 'Alert email'); if (v && !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v)) throw new Error('That email does not look right'); return text_(v); },
+    'About name': function (v) { return text_(words_(v, 60, 'Your name')); },
+    'About story': function (v) { return text_(words_(v, 3000, 'Your story')); },
+    'About photo': function (v) { return text_(photo_(v)); }
+  };
+  var clean = {};
+  Object.keys(input).forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(check, k)) throw new Error('Unknown setting'); clean[k] = check[k](input[k]); });
+  return save_('Settings', function (t) {
+    Object.keys(clean).forEach(function (k) {
+      var row = t.rows.filter(function (r) { return r['Setting'] === k; })[0];
+      if (row) update_(t, row, { 'Value': clean[k] });
+      else append_(t, { 'Setting': k, 'Value': clean[k] });
+    });
+  });
+}
+
+function inGroup_(t, name) {
+  var rows = t.rows.filter(function (r) { return String(r['Group'] || '').trim() === String(name); });
+  if (!rows.length) throw new Error('That group is no longer there');
+  return rows;
+}
+function append_(t, v) {
+  Object.keys(v).forEach(function (h) { if (t.headers.indexOf(h) < 0) throw new Error('The Sheet has no "' + h + '" column. Run setup in Apps Script to add it.'); });
+  t.sheet.getRange(t.sheet.getLastRow() + 1, 1, 1, t.headers.length).setValues([t.headers.map(function (h) { return h in v ? v[h] : ''; })]);
+}
+function words_(v, max, label) {
+  v = String(v === undefined || v === null ? '' : v).replace(/\r/g, '').trim();
+  if (v.length > max) throw new Error(label + ' is too long (' + max + ' letters at most)');
+  return v;
+}
+/** The apostrophe makes Sheets keep plain text: never a formula, number or date. */
+function text_(v) { return v === '' ? '' : "'" + v; }
+function date_(v) {
+  v = String(v || '').trim();
+  if (v && !/^\d{4}-\d\d-\d\d$/.test(v)) throw new Error('That date does not look right');
+  return v;
+}
+function photo_(v) {
+  v = words_(v, 500, 'Photo link');
+  if (v && !/^(images\/[\w.\-]+|https:\/\/[^\s"'<>]+)$/.test(v)) throw new Error('The photo link must start with https://');
+  return v;
 }
 
 function setMenuStatus(id, status) {

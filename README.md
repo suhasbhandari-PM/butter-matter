@@ -21,7 +21,7 @@ Website: http://localhost:8080. Studio: http://localhost:8080/studio. Run the ch
 2. Open **Extensions > Apps Script**. Replace the contents of `Code.gs` with `apps-script/studio/Code.gs`.
 3. Click **+ > HTML**, name it `Index`, and paste in `apps-script/studio/Index.html`.
 4. Choose `setup` in the toolbar and click **Run**. Approve the permission prompt. If Google says the app isn't verified, choose **Advanced** and continue: it is your own script.
-5. In the sheet, fill in `Menu`, `Settings` and `Delivery areas`. Replace every SAMPLE row.
+5. Once the studio page is published (next step), fill in the menu, delivery areas and settings there. Replace every SAMPLE item. You can also edit the sheet directly.
 6. Back in Apps Script: **Deploy > New deployment > Web app**. Execute as **Me**, access **Only myself**.
 7. Open that link on your phone and add it to your home screen.
 

@@ -43,6 +43,33 @@ details select{width:100%}
 .card .btn.wa.primary{background:#1b7a4b;color:#fff}
 .wa svg{flex:none;width:21px;height:21px;fill:currentColor}
 .busy .btn{opacity:.5;pointer-events:none}
+/* menu and settings */
+textarea{font:inherit;color:inherit;width:100%;border-radius:12px;border:1.5px solid var(--brown);background:#fff;padding:9px 14px;resize:vertical;display:block}
+.form{display:grid;gap:10px}
+.form label{display:block;font-weight:600;font-size:15px}
+.form label>input,.form label>select,.form label>textarea{display:block;width:100%;min-width:0;margin-top:3px;font-weight:400;font-size:16px}
+.form .hint{font-weight:400;font-size:13.5px;opacity:.85;display:block}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair>*{min-width:0}
+.ghost{width:100%;border-style:dashed;margin-bottom:10px}
+.bin{border-color:#a32d1c;color:#a32d1c}
+.groupline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 6px}
+.groupline h2{margin:0;font-size:17px}
+.small{min-height:38px;padding:5px 12px;font-size:14px;flex:none}
+.entry{padding:0}.entry .row{padding:10px 12px}
+.entry .name{flex:1;min-height:0;border:0;background:none;padding:0;text-align:left;font-weight:400}
+.entry .form{border-top:1.5px dashed var(--line);padding:12px}
+.entry.off{background:#faf5f0}.entry.off .name{opacity:.65}
+details.card{padding:0}details.card>summary{padding:13px 12px;font-weight:600;font-size:16px}
+details.card>summary span{display:block;font-weight:400;font-size:14px;opacity:.85;margin-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.card{margin-top:0}details.card>div{padding:0 12px 12px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:4px}
+.form .days label{position:relative;font-size:13.5px;text-align:center}
+.days input{position:absolute;inset:0;opacity:0;width:100%;min-height:0;margin:0}
+.days span{display:grid;place-items:center;min-height:42px;border:1.5px solid var(--line);border-radius:10px}
+.days input:checked+span{background:var(--brown);border-color:var(--brown);color:#fff}
+.days input:focus-visible+span{outline:3px solid #3f86ad;outline-offset:2px}
+.list{border-top:1px solid var(--line)}.list .row{padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.list .row>div{flex:1}
 /* orders */
 .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
 .stages button{min-width:0;min-height:58px;padding:6px 1px;border:1.5px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.2;white-space:nowrap}
@@ -74,6 +101,13 @@ details select{width:100%}
 .more .sumline{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
 .more .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .more select{width:100%}
+.bake{padding-top:0;overflow:hidden}
+.due{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;margin:0 -12px 8px;padding:9px 12px;background:var(--blue)}
+.due strong{font-size:19px;flex:1}.due.late{background:#f8dfd9;color:#a32d1c}
+.bake h3{font-size:13px;margin:12px 0 0;opacity:.85}
+.who{width:100%;min-height:0;padding:9px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:400;font-size:15px}
+.who:nth-of-type(1){border-top:0}.who .line{display:block;margin-top:2px}.who .row strong:last-child{flex:none;font-weight:600}
+.who .note{display:block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--butter)}
 .chev{display:inline-block;width:8px;height:8px;margin-left:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
 [aria-expanded=true] .chev{transform:rotate(225deg)}
 [hidden]{display:none!important}
@@ -86,6 +120,7 @@ details select{width:100%}
       <button role="tab" data-tab="orders">Orders</button>
       <button role="tab" data-tab="bake">Bake list</button>
       <button role="tab" data-tab="menu">Menu</button>
+      <button role="tab" data-tab="settings">Settings</button>
     </nav>
     <button id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.500M20 3.500v5h-5"/></svg></button>
   </div>
@@ -93,7 +128,7 @@ details select{width:100%}
 <main id="main"><p>Loading…</p></main>
 <div id="msg" role="status" hidden></div>
 <script>
-var state = null, tab = 'orders', stage = '', words = '', opened = {}, busy = false, timer;
+var state = null, tab = 'orders', stage = '', words = '', opened = {}, edit = '', busy = false, timer;
 var main = document.getElementById('main'), msg = document.getElementById('msg');
 
 /* Customer text always goes in through textContent, never as HTML. */
@@ -129,6 +164,7 @@ msg.onclick = function () { msg.hidden = true; };
 
 /* Google drops empty values on the way here, so "no final total yet" arrives as missing. Put the blanks back. */
 function tidy(s) {
+  s.menu.forEach(function (m) { ['desc', 'image', 'group', 'from', 'to'].forEach(function (k) { m[k] = m[k] || ''; }); });
   s.orders.forEach(function (o) { ['approxFee', 'finalFee', 'finalTotal'].forEach(function (k) { if (typeof o[k] !== 'number' || !isFinite(o[k])) o[k] = null; }); });
   return s;
 }
@@ -268,12 +304,12 @@ function actions(o) {
       go.addEventListener('click', function (e) { confirmAndSend(o, input, e); });
       acts.appendChild(go);
     } else {
-      acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the Sheet, then refresh, to send payment details as you confirm.' }));
+      acts.appendChild(el('p', { text: 'Add your UPI ID under Settings, Payment to send payment details as you confirm.' }));
       act('Confirm without sending', function () { if (input.value === '') return say('Enter the final delivery fee'); move(o, 'Confirmed', Number(input.value)); });
     }
   }
   if (o.status === 'Confirmed') {
-    if (!state.settings.upi) acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the Sheet to send payment details.' }));
+    if (!state.settings.upi) acts.appendChild(el('p', { text: 'Add your UPI ID under Settings, Payment to send payment details.' }));
     act('Mark paid', function () { if (confirm('Have you seen ' + rs(o.finalTotal) + ' arrive in your bank or UPI app? A screenshot is not enough.')) move(o, 'Paid'); }, true);
     if (state.settings.upi) acts.appendChild(link('Send details again', wa(o, payText(o))));
   }
@@ -380,34 +416,182 @@ function draw() {
     add(find); add(list); drawOrders(list);
   }
 
-  if (tab === 'bake') {
-    var days = {};
-    state.orders.filter(function (o) { return o.status === 'Paid'; }).forEach(function (o) {
-      var d = days[o.date] = days[o.date] || {};
-      if (o.lines.length) o.lines.forEach(function (l) { d[l.name] = (d[l.name] || 0) + l.qty; });
-      else d[o.items] = (d[o.items] || 0) + 1;
-    });
-    var keys = Object.keys(days).sort();
-    if (!keys.length) add(el('p', { text: 'Nothing to bake yet. Paid orders appear here.' }));
-    keys.forEach(function (k) {
-      add(el('h2', { text: nice(k) + (k < state.today ? ' (past)' : '') }));
-      add(el('div', { 'class': 'card bake' }, Object.keys(days[k]).map(function (n) { return itemRow(days[k][n], n); })));
+  if (tab === 'bake') { // everything paid for, added up for each delivery day
+    var paid = state.orders.filter(function (o) { return o.status === 'Paid'; }), days = {};
+    paid.forEach(function (o) { (days[o.date] = days[o.date] || []).push(o); });
+    if (!paid.length) add(el('p', { text: 'Nothing to bake yet. Items appear here once you mark an order paid, added up for each delivery day.' }));
+    Object.keys(days).sort().forEach(function (k) {
+      var list = days[k].sort(function (a, b) { return state.settings.slots.indexOf(a.slot) - state.settings.slots.indexOf(b.slot); }), sums = {};
+      list.forEach(function (o) {
+        if (o.lines.length) o.lines.forEach(function (l) { sums[l.name] = (sums[l.name] || 0) + l.qty; });
+        else o.items.split(', ').forEach(function (t) { var m = /^(\d+) ?[x×] ?(.+)$/i.exec(t); sums[m ? m[2] : t] = (sums[m ? m[2] : t] || 0) + (m ? +m[1] : 1); });
+      });
+      var late = k < state.today;
+      add(el('div', { 'class': 'card bake' }, [
+        el('div', { 'class': 'due' + (late ? ' late' : '') }, [el('span', { text: late ? 'Late, was due' : 'Deliver' }), el('strong', { text: dayName(k) }), el('span', { text: list.length + (list.length === 1 ? ' order' : ' orders') })])
+      ].concat(Object.keys(sums).map(function (n) { return itemRow(sums[n], n); }), el('h3', { text: 'Who it is for' }), list.map(function (o) {
+        return el('button', { 'class': 'who', 'aria-label': 'Open the order for ' + o.name, on: function () { tab = 'orders'; stage = ''; words = o.id; opened[o.id] = true; draw(); scrollTo(0, 0); } }, [
+          el('span', { 'class': 'row' }, [el('strong', { text: o.name }), el('strong', { text: o.slot })]),
+          el('span', { 'class': 'line', text: lineText(o).replace(/^(\d+) x /gm, '$1 × ').replace(/\n/g, ', ') }),
+          o.notes ? el('span', { 'class': 'note', text: 'Note: ' + o.notes }) : null
+        ]);
+      }))));
     });
   }
 
-  if (tab === 'menu') {
-    add(el('p', { 'class': 'muted', text: 'Changes show the next time someone opens the website. Edit names, prices and photos in the Google Sheet.' }));
-    var group = '';
-    state.menu.forEach(function (m) {
-      if (m.group !== group) { group = m.group; if (group) add(el('h2', { text: group })); }
-      var s = el('select', { 'aria-label': 'Availability of ' + m.name });
-      ['Available', 'Sold out', 'Hidden'].forEach(function (v) { var op = el('option', { value: v, text: v }); if (v === m.status) op.selected = true; s.appendChild(op); });
-      s.onchange = function () { var v = s.value; s.value = m.status; call('setMenuStatus', [m.id, v], function () { say(m.name + ': ' + v); }); };
-      add(el('div', { 'class': 'card row pick' }, [el('div', {}, [el('strong', { text: m.name }), el('div', { text: rs(m.price) })]), s]));
-    });
-  }
+  if (tab === 'menu') drawMenu(add);
+  if (tab === 'settings') drawSettings(add);
 }
-document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; draw(); }; });
+
+/* ---------- forms ---------- */
+function options(list, value, label) {
+  var n = el('select', label ? { 'aria-label': label } : {});
+  list.forEach(function (o) { var p = el('option', { value: o[0], text: o[1] }); if (o[0] === value) p.selected = true; n.appendChild(p); });
+  return n;
+}
+/* A labelled box. Pass props for an input, or a ready-made control. */
+function box(label, value, props, hint) {
+  var c = props && props.nodeType ? props : el(props && props.rows ? 'textarea' : 'input', props || {});
+  if (!(props && props.nodeType)) c.value = value;
+  return { node: el('label', {}, [el('span', { text: label }), c, hint ? el('span', { 'class': 'hint', text: hint }) : null]), input: c };
+}
+function button(text, fn, cls) { return el('button', { type: 'button', 'class': cls || '', text: text, on: fn }); }
+function toggle(key) { edit = edit === key ? '' : key; draw(); }
+function saved(text) { return function () { edit = ''; draw(); say(text); }; }
+
+/* ---------- menu ---------- */
+function groupNames() {
+  var all = []; state.menu.forEach(function (m) { if (all.indexOf(m.group) < 0) all.push(m.group); });
+  return all;
+}
+function itemForm(m, newGroup) {
+  var name = box('Item name', m.name, { maxlength: 80 }), price = box('Price (₹)', m.price || '', { type: 'number', inputmode: 'decimal', min: '1' });
+  var desc = box('Description', m.desc, { rows: 2, maxlength: 300 });
+  var status = box('On the website', '', options([['Available', 'Available'], ['Sold out', 'Sold out'], ['Hidden', 'Hidden']], m.status));
+  var names = groupNames().filter(String), pick = options(names.map(function (g) { return [g, g]; }).concat([['', 'No group'], ['+', 'New group…']]), newGroup ? '+' : m.group);
+  var group = box('Group', '', pick), fresh = box('New group name', '', { maxlength: 40 });
+  var show = function () { fresh.node.hidden = pick.value !== '+'; }; pick.onchange = show; show();
+  if (newGroup) group.node.hidden = true;
+  var image = box('Photo link', m.image, { type: 'text', inputmode: 'url', autocapitalize: 'off', maxlength: 500 }, 'Starts with https://. Leave blank for a drawn cookie.');
+  var from = box('Available from', m.from, { type: 'date' }), to = box('Until', m.to, { type: 'date' });
+  var save = button(m.id ? 'Save' : 'Add to menu', function () {
+    if (pick.value === '+' && !fresh.input.value.trim()) { fresh.input.focus(); return say('Enter the new group name'); }
+    var label = name.input.value.trim();
+    call('saveItem', [{ id: m.id || '', name: label, price: price.input.value, desc: desc.input.value, status: status.input.value, image: image.input.value.trim(),
+      group: pick.value === '+' ? fresh.input.value : pick.value, from: from.input.value, to: to.input.value }], saved(label + (m.id ? ' saved' : ' added')));
+  }, 'primary');
+  var more = el('details', {}, [el('summary', { text: 'Photo and dates' }), el('div', { 'class': 'form' }, [image.node, el('div', { 'class': 'pair' }, [from.node, to.node]), el('span', { 'class': 'hint', text: 'Dates are optional. Use them for seasonal items.' })])]);
+  return el('div', { 'class': 'form' }, [newGroup ? fresh.node : null, name.node, el('div', { 'class': 'pair' }, [price.node, status.node]), desc.node, newGroup ? null : group.node, newGroup ? null : fresh.node, more, save,
+    m.id ? button('Remove from menu', function () {
+      if (confirm('Remove ' + m.name + ' for good? Past orders keep it. To hide it for now, cancel and choose Hidden.')) call('removeItem', [m.id], saved(m.name + ' removed'));
+    }, 'bin') : button('Cancel', function () { toggle(''); })]);
+}
+function groupForm(g) {
+  var items = state.menu.filter(function (m) { return m.group === g; }), others = groupNames().filter(function (n) { return n !== g && n; });
+  var name = box('Group name', g, { maxlength: 40 });
+  var what = box('If you remove this group', '', options([['-', 'Keep its items, with no group']].concat(others.map(function (n) { return ['>' + n, 'Move its items to ' + n]; }), [['x', 'Remove its items too']]), '-'));
+  return el('div', { 'class': 'card form' }, [name.node, button('Save name', function () {
+    var to = name.input.value.trim();
+    if (to === g) return toggle('');
+    if (others.indexOf(to) >= 0 && !confirm('You already have ' + to + '. Join the two groups?')) return;
+    call('renameGroup', [g, to], saved('Group renamed to ' + to));
+  }, 'primary'), what.node, button('Remove group', function () {
+    var v = what.input.value, all = v === 'x';
+    if (confirm(all ? 'Remove ' + g + ' and its ' + items.length + (items.length === 1 ? ' item' : ' items') + ' for good?' : 'Remove the group ' + g + '? Its items stay on the menu.'))
+      call('removeGroup', [g, all ? null : v === '-' ? '' : v.slice(1)], saved(g + ' removed'));
+  }, 'bin')]);
+}
+function drawMenu(add) {
+  add(el('p', { 'class': 'muted', text: 'Tap an item to change it. Changes show the next time someone opens the website.' }));
+  groupNames().forEach(function (g) {
+    add(el('div', { 'class': 'groupline' }, [el('h2', { text: g || 'No group' }), g ? button('Edit group', function () { toggle('group:' + g); }, 'small') : null]));
+    if (g && edit === 'group:' + g) add(groupForm(g));
+    state.menu.filter(function (m) { return m.group === g; }).forEach(function (m) {
+      var key = 'item:' + m.id, s = options([['Available', 'Available'], ['Sold out', 'Sold out'], ['Hidden', 'Hidden']], m.status, 'Availability of ' + m.name);
+      s.onchange = function () { var v = s.value; s.value = m.status; call('setMenuStatus', [m.id, v], function () { say(m.name + ': ' + v); }); };
+      add(el('div', { 'class': 'card entry' + (m.status === 'Available' ? '' : ' off') }, [
+        el('div', { 'class': 'row pick' }, [el('button', { 'class': 'name', 'aria-expanded': String(edit === key), on: function () { toggle(key); } }, [
+          el('strong', { text: m.name }), el('div', {}, [el('span', { text: m.price ? rs(m.price) : 'No price, so not on the website' }), el('span', { 'class': 'chev' })])]), s]),
+        edit === key ? itemForm(m) : null]));
+    });
+    var key = 'add:' + g;
+    if (edit === key) add(el('div', { 'class': 'card' }, [itemForm({ name: '', price: '', desc: '', image: '', from: '', to: '', status: 'Available', group: g })]));
+    else add(button('+ Add item' + (g ? ' to ' + g : ''), function () { toggle(key); }, 'ghost'));
+  });
+  add(el('div', { 'class': 'groupline' }, [el('h2', { text: 'New group' })]));
+  if (edit === 'newgroup') add(el('div', { 'class': 'card' }, [el('p', { 'class': 'muted', text: 'Name the group and add its first item.' }), itemForm({ name: '', price: '', desc: '', image: '', from: '', to: '', status: 'Available', group: '' }, true)]));
+  else add(button('+ Add group', function () { toggle('newgroup'); }, 'ghost'));
+}
+
+/* ---------- settings ---------- */
+var part = ''; // the section that is open
+function drawSettings(add) {
+  var c = state.config;
+  function section(key, title, now, kids) {
+    var d = el('details', { 'class': 'card', name: 'settings' }, [el('summary', {}, [document.createTextNode(title), el('span', { text: now })]), el('div', {}, kids)]);
+    d.open = part === key;
+    d.ontoggle = function () { if (d.open) part = key; else if (part === key) part = ''; };
+    add(d);
+  }
+  function form(fields, text) { // fields: [[setting, box]]
+    return [el('div', { 'class': 'form' }, fields.map(function (f) { return f[1].node; }).concat(button('Save', function () {
+      var out = {}; fields.forEach(function (f) { out[f[0]] = f[1].get ? f[1].get() : f[1].input.value; });
+      call('saveSettings', [out], function () { say(text); });
+    }, 'primary')))];
+  }
+  section('pay', 'Payment', c['UPI ID'] || 'Add your UPI ID', form([
+    ['UPI ID', box('UPI ID', c['UPI ID'], { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', inputmode: 'email', placeholder: 'name@bank' }, 'Check it carefully. Customers pay to this ID.')],
+    ['UPI name', box('Name on the UPI account', c['UPI name'], { maxlength: 80 }, 'So customers know it is you.')]], 'Payment details saved'));
+
+  var closedDays = el('div', { 'class': 'days' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (w) {
+    var i = el('input', { type: 'checkbox', value: w, 'aria-label': 'Closed on ' + w }); i.checked = c['Closed weekdays'].indexOf(w) >= 0;
+    return el('label', {}, [i, el('span', { text: w })]);
+  }));
+  var days = { node: el('div', {}, [el('label', { text: 'Closed every week on' }), closedDays]), get: function () { return [].map.call(closedDays.querySelectorAll('input:checked'), function (i) { return i.value; }).join(', '); } };
+  var number = function (label, k, hint) { return [k, box(label, c[k], { type: 'number', inputmode: 'numeric', min: '0' }, hint)]; };
+  section('days', 'Delivery days and times', 'Up to ' + c['Max orders per day'] + ' orders a day' + (c['Closed weekdays'] ? ', closed ' + c['Closed weekdays'] : ''), form([
+    number('Most orders in a day', 'Max orders per day', 'The date shows as full after this many confirmed orders.'),
+    number('Notice (days)', 'Notice days', 'The earliest delivery is this many days from today.'),
+    number('Bookings open for (days)', 'Booking window days', 'How far ahead customers can order.'),
+    ['Closed weekdays', days],
+    ['Time slots', box('Time slots, one on each line', c['Time slots'].split(',').map(function (t) { return t.trim(); }).join('\n'), { rows: 4 }, 'Earliest first. Leave blank to not ask for a time.')]], 'Delivery days and times saved'));
+
+  /* areas */
+  function areaForm(a) {
+    var pin = box('Pincode', a.pin, { inputmode: 'numeric', maxlength: 6 }), fee = box('Delivery fee (₹)', a.fee, { type: 'number', inputmode: 'numeric', min: '0' }), name = box('Area name', a.name, { maxlength: 60 });
+    var on = box('Do you deliver here?', '', options([['Yes', 'Yes'], ['No', 'No, turn orders away']], a.active ? 'Yes' : 'No'));
+    return el('div', { 'class': 'form', style: 'padding:10px 0' }, [el('div', { 'class': 'pair' }, [pin.node, fee.node]), name.node, on.node,
+      button('Save area', function () { call('saveArea', [{ pin: pin.input.value.trim(), fee: fee.input.value, name: name.input.value, active: on.input.value === 'Yes' }, a.pin], saved('Delivery area saved')); }, 'primary'),
+      a.pin ? button('Remove area', function () { if (confirm('Remove ' + a.pin + '? Customers there can still order, but will see no delivery fee.')) call('removeArea', [a.pin], saved(a.pin + ' removed')); }, 'bin') : button('Cancel', function () { toggle(''); })]);
+  }
+  var served = state.areas.filter(function (a) { return a.active; }).length;
+  section('areas', 'Delivery areas and fees', served + (served === 1 ? ' pincode' : ' pincodes'), [el('p', { 'class': 'muted', text: 'Customers see this fee as approximate. You set the final one when you confirm.' }),
+    el('div', { 'class': 'list' }, [].concat.apply([], state.areas.map(function (a) {
+      var key = 'area:' + a.pin;
+      return [el('div', { 'class': 'row' }, [el('div', {}, [el('strong', { text: a.pin }), el('div', { text: [a.name, a.active ? (a.fee === '' ? 'no fee set' : rs(a.fee)) : 'not delivered to'].filter(String).join(', ') })]), button(edit === key ? 'Close' : 'Edit', function () { toggle(key); }, 'small')]), edit === key ? areaForm(a) : null];
+    }))),
+    edit === 'area:' ? areaForm({ pin: '', name: '', fee: '', active: true }) : el('div', { style: 'margin-top:10px' }, [button('+ Add area', function () { toggle('area:'); }, 'ghost')])]);
+
+  /* closed dates */
+  var upcoming = state.closed.filter(function (d) { return d.date >= state.today; }), day = box('Date', '', { type: 'date', min: state.today }), why = box('Reason', '', { maxlength: 80, placeholder: 'Only you see this' });
+  section('closed', 'Closed dates', upcoming.length ? upcoming.map(function (d) { return nice(d.date); }).join('; ') : 'None coming up', [
+    el('div', { 'class': upcoming.length ? 'list' : '' }, upcoming.map(function (d) {
+      return el('div', { 'class': 'row' }, [el('div', {}, [el('strong', { text: nice(d.date) }), d.reason ? el('div', { text: d.reason }) : null]), button('Reopen', function () { call('removeClosedDate', [d.date], function () { say(nice(d.date) + ' is open again'); }); }, 'small')]);
+    })),
+    el('div', { 'class': 'form', style: 'margin-top:10px' }, [el('div', { 'class': 'pair' }, [day.node, why.node]), button('Close this date', function () {
+      var v = day.input.value, n = state.orders.filter(function (o) { return o.date === v && FINISHED.indexOf(o.status) < 0; }).length;
+      if (!v) return say('Pick a date');
+      if (n && !confirm('You already have ' + n + (n === 1 ? ' open order' : ' open orders') + ' for that date. They stay as they are. Close it to new orders?')) return;
+      call('addClosedDate', [v, why.input.value], function () { say(nice(v) + ' is closed to new orders'); });
+    }, 'primary')])]);
+
+  section('mail', 'New order emails', c['Alert email'] || 'Off', form([['Alert email', box('Send an email for each new order to', c['Alert email'], { type: 'email', autocapitalize: 'off' }, 'Leave blank for none.')]], 'Email saved'));
+  section('about', 'About page', c['About name'] || 'Your name and story', form([
+    ['About name', box('Your name', c['About name'], { maxlength: 60 })],
+    ['About story', box('Your story', c['About story'], { rows: 8, maxlength: 3000 }, 'Leave an empty line between paragraphs.')],
+    ['About photo', box('Photo link', c['About photo'], { inputmode: 'url', autocapitalize: 'off' }, 'Starts with https://. Leave blank for none.')]], 'About page saved'));
+}
+document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; edit = ''; draw(); scrollTo(0, 0); }; });
 document.getElementById('refresh').onclick = load;
 load();
 </script>
