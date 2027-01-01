@@ -120,5 +120,9 @@ test('amounts in the Sheet that are not plain numbers never show as NaN', w => {
 test('the studio knows when an order was confirmed, for the payment deadline', w => {
   w.post(w.order()); w.studio.setStatus('BM-0101-AAAA', 'Confirmed', 90); assert.match(w.studio.getState().orders[0].updated, /^\d{4}-\d\d-\d\d \d\d:\d\d$/);
 });
+test('a reminder can be sent again, and the latest time is kept', w => {
+  w.post(w.order()); w.studio.markReminded('BM-0101-AAAA'); const s = w.sheets.Orders.d; s[1][s[0].indexOf('Reminder sent')] = '2020-01-01 10:00';
+  w.studio.markReminded('BM-0101-AAAA'); const o = w.studio.getState().orders[0]; assert.match(o.reminded, /^20(?!20)\d\d-/); assert.equal(o.status, 'Awaiting WhatsApp');
+});
 test('setup can be run twice safely', w => { w.post(w.order()); w.studio.setup(); assert.equal(w.table('Orders').length, 1); });
 console.log('\n' + n + ' passed');

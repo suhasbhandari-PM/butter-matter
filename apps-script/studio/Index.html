@@ -54,7 +54,7 @@ details select{width:100%}
 .order{padding:0;overflow:hidden}
 .order>.open{width:100%;min-height:0;border:0;border-radius:0;background:none;padding:12px 12px 10px;text-align:left;font-weight:400}
 .order .open .row{flex-wrap:wrap}.order .open .row strong:first-child{flex:1 1 0;min-width:min-content;max-width:100%;font-size:17px;overflow-wrap:break-word}.order .row strong:last-child{flex:none}
-.order .day{font-weight:600}.order .late{color:#a32d1c;font-weight:600}
+.order .day{font-weight:600}.order .sent{color:#14613b;font-weight:600}.order .late{color:#a32d1c;font-weight:600}
 .order .line{display:block;margin-top:2px}
 .order .note{display:block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--blue);font-size:15px}
 .order .acts{margin:0;padding:0 12px 12px;display:flex;flex-wrap:wrap}
@@ -117,6 +117,11 @@ function dayName(d) {
   if (d === state.today) return 'Today';
   var t = state.today.split('-').map(Number);
   return d === new Date(Date.UTC(t[0], t[1] - 1, t[2] + 1)).toISOString().slice(0, 10) ? 'Tomorrow, ' + nice(d).replace(/^\w+,? /, '') : nice(d);
+}
+/* "2027-01-01 14:05" as "Fri, 1 Jan, 2:05 pm" */
+function stampText(t) {
+  var p = /^(\S+) (\d\d):(\d\d)/.exec(t);
+  return p ? nice(p[1]) + ', ' + (p[2] % 12 || 12) + ':' + p[3] + (p[2] < 12 ? ' am' : ' pm') : t;
 }
 function when(o) { return nice(o.date) + (o.slot ? ', ' + o.slot : ''); }
 function say(t, stay) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); if (!stay) timer = setTimeout(function () { msg.hidden = true; }, 4000); }
@@ -250,8 +255,7 @@ function actions(o) {
 
   if (o.status === 'Awaiting WhatsApp') {
     act('Message received', function () { move(o, 'Message received'); }, true);
-    if (o.reminded) acts.appendChild(el('p', { 'class': 'muted', text: 'Reminder opened ' + o.reminded + '. No reply? Cancel it in the details.' }));
-    else acts.appendChild(link('Send reminder on WhatsApp', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
+    acts.appendChild(link('Send reminder on WhatsApp', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
   }
   if (o.status === 'Message received') {
     var input = el('input', { type: 'number', inputmode: 'numeric', min: '0', id: 'fee-' + o.id, value: o.approxFee === null ? '' : o.approxFee });
@@ -321,6 +325,7 @@ function card(o) {
       el('span', { text: o.slot ? ', ' + o.slot : '' })]),
     el('span', { 'class': 'items' }, itemRows(o)),
     due ? el('span', { 'class': 'line' + (overdue ? ' late' : ''), text: (overdue ? 'Payment overdue since ' : 'Pay by ') + '9 pm, ' + nice(due.slice(0, 10)) }) : null,
+    o.status === 'Awaiting WhatsApp' && o.reminded ? el('span', { 'class': 'line sent', text: 'Last reminder sent ' + stampText(o.reminded) }) : null,
     o.notes ? el('span', { 'class': 'note', text: 'Note: ' + o.notes }) : null,
     el('span', { 'class': 'line muted' }, [el('span', { text: finished ? o.status + ' · ' + o.id : o.id }), el('span', { 'class': 'chev' })])
   ]);

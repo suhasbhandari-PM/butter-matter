@@ -46,7 +46,7 @@ A push only updates the code. To make it live, use **Deploy > Manage deployments
 ## Daily use (all on your phone)
 1. New order: it appears on the studio page as **Awaiting WhatsApp**.
 2. Check that the order ID, phone number and total in their message match, then tap **Message received**. The message can be edited by the customer; the studio page cannot.
-3. No message? Tap **Send reminder** once. No reply means cancel, under **Address and more**.
+3. No message? Tap **Send reminder on WhatsApp**. The card shows when the last one was sent. If nobody replies, cancel it under **Change or cancel**.
 4. If they shared a location, **Open map pin** is under **Address and more**, ready to give the courier. Check the courier price, enter the final fee, tap **Confirm order**, then **Send payment details**.
 5. See the money in your bank or UPI app, then tap **Mark paid**. Screenshots can be faked.
 6. **Bake list** shows what to make for each date.
