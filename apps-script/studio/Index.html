@@ -171,7 +171,7 @@ function payText(o, fee) {
   return 'Hi ' + o.name + ', your order is confirmed!\n\n*' + o.id + '*\n' + lineText(o) + '\n\nItems: ' + rs(o.itemsTotal) +
     '\nDelivery fee: ' + rs(finalFee) + '\n*Total to pay: ' + rs(total) + '*\nDelivery: ' + when(o) +
     '\n\nUPI ID: ' + state.settings.upi + (state.settings.upiName ? '\nName: ' + state.settings.upiName : '') +
-    '\nPlease add ' + o.id + ' as the payment note and pay by ' + by + '. We start baking once payment arrives.';
+    '\n\nPlease pay by ' + by + '. We start baking once payment arrives.';
 }
 
 /* The five steps of an open order. Tiles, sections and the next button all follow this. */
