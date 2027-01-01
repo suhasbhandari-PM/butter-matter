@@ -13,7 +13,7 @@ http.createServer((q, s) => {
     if (url === '/config.js') return out(fs.readFileSync(site + '/config.js', 'utf8') + `;BM_CONFIG.api='/api';BM_CONFIG.whatsapp=BM_CONFIG.whatsapp||'910000000000';`, 'text/javascript');
     if (url === '/api') return down ? out('down', 'text/html', 500) : out(JSON.stringify(q.method === 'POST' ? w.post(body) : w.get()));
     if (url === '/studio') return out(fs.readFileSync(path.join(__dirname, '../apps-script/studio/Index.html'), 'utf8').replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1">' + shim), 'text/html');
-    if (url === '/rpc') { const [k, a] = JSON.parse(body); try { return out(JSON.stringify({ value: w.studio[k](...a) })); } catch (e) { return out(JSON.stringify({ error: e.message })); } }
+    if (url === '/rpc') { const [k, a] = JSON.parse(body); try { return out(JSON.stringify({ value: w.studio[k](...a) }, (key, v) => v === null ? undefined : v)); /* like google.script.run, which loses empty values */ } catch (e) { return out(JSON.stringify({ error: e.message })); } }
     if (url === '/test/down') { down = !down; return out(String(down)); }
     if (url === '/test/price') { w.set('Menu', 'classic', 'Price', 130); return out('ok'); }
     const f = path.resolve(site, '.' + decodeURIComponent(url === '/' ? '/index.html' : url));

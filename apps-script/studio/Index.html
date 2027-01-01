@@ -38,6 +38,39 @@ button:disabled{opacity:.5}
 details{margin-top:6px;font-size:15px}summary{cursor:pointer;padding:10px 0 6px}
 details select{width:100%}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--brown);color:#fff;padding:14px;border-radius:12px;z-index:3}
+/* orders */
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.stages button{min-width:0;min-height:58px;padding:6px 1px;border:1.5px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.2;white-space:nowrap}
+.stages b{display:block;font-size:20px;line-height:1.25}
+.stages .none{opacity:.55}
+.stages [aria-pressed=true]{border-color:var(--brown);background:var(--butter);opacity:1}
+#find{width:100%;min-height:44px;border-color:var(--line);margin-bottom:14px}
+.group{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}.group span{font-weight:400;font-size:14px}
+.order{padding:0;overflow:hidden}
+.order>.open{width:100%;min-height:0;border:0;border-radius:0;background:none;padding:12px 12px 10px;text-align:left;font-weight:400}
+.order .open .row{flex-wrap:wrap}.order .open .row strong:first-child{flex:1 1 0;min-width:min-content;max-width:100%;font-size:17px;overflow-wrap:break-word}.order .row strong:last-child{flex:none}
+.order .day{font-weight:600}.order .late{color:#a32d1c}
+.order .line{display:block;margin-top:2px}
+.order .note{display:block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--blue);font-size:15px}
+.order .acts{margin:0;padding:0 12px 12px;display:flex;flex-wrap:wrap}
+.order .acts>*{flex:1 1 130px}.order .acts .fee,.order .acts p{flex-basis:100%;margin:0}
+[aria-expanded=true] .items{display:none}
+.items{display:grid;gap:5px;margin:8px 0 6px}
+.it{display:flex;align-items:center;gap:10px;line-height:1.3}
+.it>span{flex:1;min-width:0}
+.it>em{flex:none}.it em{font-style:normal}
+.qty{flex:none;min-width:38px;padding:3px 7px;border:1.5px solid var(--brown);border-radius:9px;background:var(--butter);font-size:19px;font-weight:800;line-height:1.25;text-align:center;font-variant-numeric:tabular-nums}
+.more .it{padding:3px 0}
+.bake .it{padding:5px 0;font-size:17px}.bake .qty{min-width:50px;font-size:23px}
+.order .acts .btn,.order .acts button,.more .btn,.more button{padding:9px 8px;font-size:15.5px;line-height:1.25;display:grid;place-items:center}
+.more{border-top:1.5px dashed var(--line);padding:2px 12px 12px;font-size:15px}
+.more h3{font-size:13px;margin:12px 0 4px;opacity:.85}
+.more .row{padding:2px 0}.more .row span:last-child,.more .row strong:last-child{flex:none}
+.more .sumline{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.more .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.more select{width:100%}
+.chev{display:inline-block;width:8px;height:8px;margin-left:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+[aria-expanded=true] .chev{transform:rotate(225deg)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -55,7 +88,7 @@ details select{width:100%}
 <main id="main"><p>Loading…</p></main>
 <div id="msg" role="status" hidden></div>
 <script>
-var state = null, tab = 'orders', busy = false, timer;
+var state = null, tab = 'orders', stage = '', words = '', opened = {}, busy = false, timer;
 var main = document.getElementById('main'), msg = document.getElementById('msg');
 
 /* Customer text always goes in through textContent, never as HTML. */
@@ -75,19 +108,30 @@ function nice(d) {
   if (p.length < 3 || !p[0]) return d;
   return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
+function dayName(d) {
+  if (d === state.today) return 'Today';
+  var t = state.today.split('-').map(Number);
+  return d === new Date(Date.UTC(t[0], t[1] - 1, t[2] + 1)).toISOString().slice(0, 10) ? 'Tomorrow, ' + nice(d).replace(/^\w+,? /, '') : nice(d);
+}
 function when(o) { return nice(o.date) + (o.slot ? ', ' + o.slot : ''); }
 function say(t) { msg.textContent = t; msg.hidden = false; clearTimeout(timer); timer = setTimeout(function () { msg.hidden = true; }, 4000); }
+
+/* Google drops empty values on the way here, so "no final total yet" arrives as missing. Put the blanks back. */
+function tidy(s) {
+  s.orders.forEach(function (o) { ['approxFee', 'finalFee', 'finalTotal'].forEach(function (k) { if (typeof o[k] !== 'number' || !isFinite(o[k])) o[k] = null; }); });
+  return s;
+}
 
 function call(name, args, done) {
   if (busy) return;
   busy = true; document.body.className = 'busy'; document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
   var end = function () { busy = false; document.body.className = ''; document.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); };
   var run = google.script.run
-    .withSuccessHandler(function (r) { end(); if (r && r.state) { state = r.state; draw(); } if (done) done(r); })
+    .withSuccessHandler(function (r) { end(); if (r && r.state) { state = tidy(r.state); draw(); } if (done) done(r); })
     .withFailureHandler(function (e) { end(); say(e.message || 'That did not save. Please try again.'); });
   run[name].apply(run, args);
 }
-function load() { call('getState', [], function (s) { state = s; draw(); }); }
+function load() { call('getState', [], function (s) { state = tidy(s); draw(); }); }
 
 function move(o, status, fee, force) {
   call('setStatus', [o.id, status, fee === undefined ? null : fee, !!force], function (r) {
@@ -116,15 +160,44 @@ function payText(o) {
     '\nPlease add ' + o.id + ' as the payment note and pay by ' + by + '. We start baking once payment arrives.';
 }
 
-function card(o) {
+/* The five steps of an open order. Tiles, sections and the next button all follow this. */
+var STAGES = [
+  { status: 'Awaiting WhatsApp', tile: 'New', title: 'New', hint: 'Look for their WhatsApp message' },
+  { status: 'Message received', tile: 'Confirm', title: 'To confirm', hint: 'Set the delivery fee' },
+  { status: 'Confirmed', tile: 'Payment', title: 'Waiting for payment', hint: 'Check your bank or UPI app' },
+  { status: 'Paid', tile: 'Bake', title: 'To bake', hint: 'Paid. Bake, then book the courier' },
+  { status: 'Dispatched', tile: 'Sent', title: 'On the way', hint: '' }
+];
+var FINISHED = ['Delivered', 'Cancelled'];
+
+function copy(text) { // the clipboard API is often blocked inside Google's frame, so use the older way
+  var t = el('textarea', { 'aria-hidden': 'true', style: 'position:fixed;top:0;left:0;opacity:0' });
+  t.value = text; document.body.appendChild(t); t.select();
+  var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* say so below */ }
+  t.remove(); say(ok ? 'Copied for the courier' : 'Could not copy. Press and hold the address instead.');
+}
+
+/* One item with its quantity as a badge */
+function itemRow(qty, name, price) {
+  return el('span', { 'class': 'it' }, [el('b', { 'class': 'qty', text: qty }), el('span', { text: name }), price === undefined ? null : el('em', { text: rs(price) })]);
+}
+function itemRows(o, prices) {
+  if (o.lines.length) return o.lines.map(function (l) { return itemRow(l.qty, l.name, prices ? l.price * l.qty : undefined); });
+  return o.items.split(', ').map(function (t) { // a row typed by hand
+    var m = /^(\d+) ?[x×] ?(.+)$/i.exec(t);
+    return m ? itemRow(m[1], m[2]) : el('span', { text: t });
+  });
+}
+
+/* The next thing to do for this order */
+function actions(o) {
   var acts = el('div', { 'class': 'acts' });
   function act(label, fn, primary) { acts.appendChild(el('button', { 'class': primary ? 'primary' : '', text: label, on: fn })); }
 
   if (o.status === 'Awaiting WhatsApp') {
     act('Message received', function () { move(o, 'Message received'); }, true);
-    acts.appendChild(o.reminded
-      ? el('p', { 'class': 'muted', text: 'Reminder opened ' + o.reminded })
-      : link('Send reminder', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
+    if (o.reminded) acts.appendChild(el('p', { 'class': 'muted', text: 'Reminder opened ' + o.reminded + '. No reply? Cancel it in the details.' }));
+    else acts.appendChild(link('Send reminder', wa(o, reminderText(o)), '', function () { call('markReminded', [o.id]); }));
   }
   if (o.status === 'Message received') {
     var input = el('input', { type: 'number', inputmode: 'numeric', min: '0', id: 'fee-' + o.id, value: o.approxFee === null ? '' : o.approxFee });
@@ -135,42 +208,88 @@ function card(o) {
     act('Confirm order', function () { if (input.value === '') return say('Enter the final delivery fee'); move(o, 'Confirmed', Number(input.value)); }, true);
   }
   if (o.status === 'Confirmed') {
-    if (state.settings.upi) {
-      acts.appendChild(link('Send payment details', wa(o, payText(o)), 'primary'));
-      acts.appendChild(link('Send UPI ID on its own (easy to copy)', wa(o, state.settings.upi)));
-    } else acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the sheet to send payment details.' }));
+    if (state.settings.upi) acts.appendChild(link('Send payment details', wa(o, payText(o)), 'primary'));
+    else acts.appendChild(el('p', { text: 'Add your UPI ID in the Settings tab of the Sheet to send payment details.' }));
     act('Mark paid', function () { if (confirm('Have you seen ' + rs(o.finalTotal) + ' arrive in your bank or UPI app? A screenshot is not enough.')) move(o, 'Paid'); });
   }
   if (o.status === 'Paid') act('Mark dispatched', function () { move(o, 'Dispatched'); }, true);
   if (o.status === 'Dispatched') act('Mark delivered', function () { move(o, 'Delivered'); }, true);
+  return acts;
+}
 
+function details(o) {
+  function line(a, b, cls) { return el('div', { 'class': 'row ' + (cls || '') }, [el('span', { text: a }), el(cls ? 'strong' : 'span', { text: b })]); }
+  var fee = o.finalFee !== null ? o.finalFee : o.approxFee;
   var pick = el('select', { 'aria-label': 'Change status of ' + o.id });
-  ['Awaiting WhatsApp', 'Message received', 'Confirmed', 'Paid', 'Dispatched', 'Delivered', 'Cancelled'].forEach(function (s) {
+  STAGES.map(function (s) { return s.status; }).concat(FINISHED).forEach(function (s) {
     var op = el('option', { value: s, text: s }); if (s === o.status) op.selected = true; pick.appendChild(op);
   });
   pick.onchange = function () {
     var s = pick.value; pick.value = o.status;
     if (confirm('Change ' + o.id + ' to ' + s + '?')) move(o, s, o.finalFee === null ? o.approxFee : o.finalFee);
   };
-
-  var money = o.finalTotal !== null ? rs(o.finalTotal) + ' final'
-    : o.approxFee !== null ? rs(o.itemsTotal + o.approxFee) + ' est.' : rs(o.itemsTotal) + ' + delivery';
-  return el('div', { 'class': 'card' }, [
-    el('div', { 'class': 'row head' }, [el('strong', { text: o.id }), el('strong', { text: money })]),
-    el('p', { text: when(o) + '\n' + o.name + ', ' + o.phone }),
-    el('p', { text: lineText(o) }),
-    o.notes ? el('p', { text: 'Note: ' + o.notes }) : null,
-    acts,
-    el('details', {}, [
-      el('summary', { text: 'Address and more' }),
-      el('p', { text: o.address + '\n' + o.pincode }),
+  var kids = [el('h3', { text: 'Items' })].concat(itemRows(o, true));
+  kids.push(line(o.finalFee !== null ? 'Delivery' : 'Delivery (approx.)', fee === null ? 'Not set' : rs(fee)),
+    line(o.finalTotal !== null ? 'Final total' : fee === null ? 'Items total' : 'Estimated total', rs(o.finalTotal !== null ? o.finalTotal : o.itemsTotal + (fee || 0)), 'sumline'));
+  if (o.problem) kids.push(el('p', { 'class': 'late', text: 'Check this order: ' + o.problem }));
+  kids.push(el('h3', { text: 'Deliver to' }), el('p', { text: o.name + ', ' + o.phone + '\n' + o.address + '\n' + o.pincode }),
+    el('div', { 'class': 'two' }, [
+      el('button', { text: 'Copy address', on: function () { copy(o.name + '\n+91 ' + o.phone + '\n' + o.address + '\n' + o.pincode + (o.map ? '\n' + o.map : '')); } }),
+      link('WhatsApp chat', 'https://wa.me/91' + o.phone),
       o.map ? link('Open map pin', o.map) : null,
-      o.problem ? el('p', { 'class': 'muted', text: 'Check this order: ' + o.problem }) : null,
-      el('p', { 'class': 'muted', text: 'Items ' + rs(o.itemsTotal) + ' · ordered ' + o.created }),
-      link('Open WhatsApp chat', 'https://wa.me/91' + o.phone),
-      el('p', { text: 'Change or cancel' }), pick
-    ])
+      o.status === 'Confirmed' && state.settings.upi ? link('Send only UPI ID', wa(o, state.settings.upi)) : null
+    ]),
+    el('h3', { text: 'Change or cancel' }), pick,
+    el('p', { 'class': 'muted', text: o.id + ', ordered ' + o.created }));
+  return el('div', { 'class': 'more', id: 'more-' + o.id }, kids);
+}
+
+function card(o) {
+  var finished = FINISHED.indexOf(o.status) >= 0, late = !finished && o.date < state.today;
+  var money = o.finalTotal !== null ? rs(o.finalTotal) : o.approxFee !== null ? '~' + rs(o.itemsTotal + o.approxFee) : rs(o.itemsTotal) + ' + delivery';
+  var box = el('div', { 'class': 'card order' });
+  var head = el('button', { 'class': 'open', 'aria-expanded': String(!!opened[o.id]), on: function () {
+    opened[o.id] = !opened[o.id];
+    head.setAttribute('aria-expanded', String(opened[o.id]));
+    if (opened[o.id]) box.appendChild(details(o)); else box.lastChild.remove();
+  } }, [
+    el('span', { 'class': 'row' }, [el('strong', { text: o.name }), el('strong', { text: money })]),
+    el('span', { 'class': 'line' }, [
+      el('span', { 'class': 'day' + (late ? ' late' : ''), text: (late ? 'Late: ' : '') + dayName(o.date) }),
+      el('span', { text: o.slot ? ', ' + o.slot : '' })]),
+    el('span', { 'class': 'items' }, itemRows(o)),
+    o.notes ? el('span', { 'class': 'note', text: 'Note: ' + o.notes }) : null,
+    el('span', { 'class': 'line muted' }, [el('span', { text: finished ? o.status + ' · ' + o.id : o.id }), el('span', { 'class': 'chev' })])
   ]);
+  box.appendChild(head);
+  if (!finished) box.appendChild(actions(o));
+  if (opened[o.id]) box.appendChild(details(o));
+  return box;
+}
+
+function drawOrders(list) {
+  list.textContent = '';
+  var find = words.trim().toLowerCase(), digits = find.replace(/\D/g, '');
+  var hit = function (o) {
+    return !find || (o.id + ' ' + o.name).toLowerCase().indexOf(find) >= 0 || (digits.length > 3 && o.phone.indexOf(digits.slice(-10)) >= 0);
+  };
+  var slot = function (o) { return state.settings.slots.indexOf(o.slot); }, shown = 0;
+  STAGES.forEach(function (s) {
+    if (stage && stage !== s.status && !find) return; // a search looks everywhere
+    var some = state.orders.filter(function (o) { return o.status === s.status && hit(o); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : slot(a) - slot(b); });
+    if (!some.length) return;
+    shown += some.length;
+    list.appendChild(el('h2', { 'class': 'group' }, [el('strong', { text: s.title + ' (' + some.length + ')' }), el('span', { text: s.hint })]));
+    some.forEach(function (o) { list.appendChild(card(o)); });
+  });
+  var done = state.orders.filter(function (o) { return FINISHED.indexOf(o.status) >= 0 && hit(o); });
+  if (!shown && !(find && done.length)) list.appendChild(el('p', { text: find ? 'No order matches that.' : stage ? 'Nothing here right now.' : 'No open orders. New ones appear when you tap refresh, top right.' }));
+  if (done.length && (find || !stage)) {
+    var old = el('details', {}, [el('summary', { text: 'Finished (' + done.length + ')' })].concat(done.slice(0, 20).map(card)));
+    if (find) old.open = true;
+    list.appendChild(old);
+  }
 }
 
 function draw() {
@@ -180,17 +299,17 @@ function draw() {
   var add = function (n) { main.appendChild(n); };
 
   if (tab === 'orders') {
-    var closed = ['Delivered', 'Cancelled'], open = 0;
-    ['Message received', 'Awaiting WhatsApp', 'Confirmed', 'Paid', 'Dispatched'].forEach(function (s) {
-      var list = state.orders.filter(function (o) { return o.status === s; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : state.settings.slots.indexOf(a.slot) - state.settings.slots.indexOf(b.slot); });
-      if (!list.length) return;
-      open += list.length;
-      add(el('h2', { text: ({ Confirmed: 'Confirmed, waiting for payment', Paid: 'Paid, ready to bake' }[s] || s) + ' (' + list.length + ')' }));
-      list.forEach(function (o) { add(card(o)); });
-    });
-    if (!open) add(el('p', { text: 'No open orders. New ones appear here when you tap refresh, top right.' }));
-    var done = state.orders.filter(function (o) { return closed.indexOf(o.status) >= 0; }).slice(0, 20);
-    if (done.length) add(el('details', {}, [el('summary', { text: 'Recently finished' })].concat(done.map(card))));
+    var list = el('div', {});
+    add(el('div', { 'class': 'stages' }, STAGES.map(function (s) {
+      var n = state.orders.filter(function (o) { return o.status === s.status; }).length;
+      return el('button', { 'class': n ? '' : 'none', 'aria-pressed': String(stage === s.status), 'aria-label': s.title + ', ' + n, on: function () {
+        stage = stage === s.status ? '' : s.status; words = ''; draw();
+      } }, [el('b', { text: n }), el('span', { text: s.tile })]);
+    })));
+    var find = el('input', { id: 'find', type: 'search', placeholder: 'Find by name, phone or order ID', 'aria-label': 'Find an order', autocomplete: 'off' });
+    find.value = words;
+    find.oninput = function () { words = find.value; drawOrders(list); };
+    add(find); add(list); drawOrders(list);
   }
 
   if (tab === 'bake') {
@@ -204,9 +323,7 @@ function draw() {
     if (!keys.length) add(el('p', { text: 'Nothing to bake yet. Paid orders appear here.' }));
     keys.forEach(function (k) {
       add(el('h2', { text: nice(k) + (k < state.today ? ' (past)' : '') }));
-      add(el('div', { 'class': 'card' }, Object.keys(days[k]).map(function (n) {
-        return el('div', { 'class': 'row' }, [el('span', { text: n }), el('strong', { text: '× ' + days[k][n] })]);
-      })));
+      add(el('div', { 'class': 'card bake' }, Object.keys(days[k]).map(function (n) { return itemRow(days[k][n], n); })));
     });
   }
 
